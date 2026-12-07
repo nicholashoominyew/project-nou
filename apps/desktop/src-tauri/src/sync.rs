@@ -29,6 +29,46 @@ pub struct Settings {
     #[serde(default)] pub seen: Vec<String>,
     #[serde(default)] pub last_sync_at: Option<u64>,
     #[serde(default)] pub last_file: Option<String>,
+    /// `fingerprint` of the notes at the last sync; None until this device has synced with this folder.
+    #[serde(default)] pub fingerprint: Option<String>,
+}
+
+// ---- has anything changed here? ----
+/// Tables NOU writes by itself or that belong to the window, not to the owner's work. Changing only these is not a reason to send or to refuse an update.
+const BOOKKEEPING: [&str; 6] = ["app_settings", "schema_migrations", "audit_log", "api_tokens", "auto_state", "checkin_events"];
+/// A digest of everything the owner would care about, independent of row order and clocks.
+pub fn fingerprint(c: &Connection) -> Result<String, String> {
+    use rusqlite::types::ValueRef;
+    use sha2::{Digest, Sha256};
+    let sql = |e: rusqlite::Error| e.to_string();
+    let mut tables = c.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'page_search%' ORDER BY name").map_err(sql)?;
+    let names: Vec<String> = tables.query_map([], |r| r.get(0)).map_err(sql)?.collect::<Result<_, _>>().map_err(sql)?;
+    let mut all = Sha256::new();
+    for name in names.iter().filter(|n| !BOOKKEEPING.contains(&n.as_str())) {
+        let mut query = c.prepare(&format!("SELECT * FROM \"{}\"", name.replace('"', "\"\""))).map_err(sql)?;
+        let columns = query.column_count();
+        let mut rows = query.query([]).map_err(sql)?;
+        let mut digests = Vec::new();
+        while let Some(row) = rows.next().map_err(sql)? {
+            let mut one = Sha256::new();
+            for i in 0..columns {
+                let (tag, bytes): (u8, Vec<u8>) = match row.get_ref(i).map_err(sql)? {
+                    ValueRef::Null => (0, vec![]), ValueRef::Integer(v) => (1, v.to_le_bytes().to_vec()), ValueRef::Real(v) => (2, v.to_le_bytes().to_vec()),
+                    ValueRef::Text(v) => (3, v.to_vec()), ValueRef::Blob(v) => (4, v.to_vec()),
+                };
+                one.update([tag]); one.update((bytes.len() as u64).to_le_bytes()); one.update(bytes);
+            }
+            digests.push(one.finalize());
+        }
+        digests.sort();
+        all.update(name.as_bytes()); all.update((digests.len() as u64).to_le_bytes());
+        for d in digests { all.update(d); }
+    }
+    Ok(format!("{:x}", all.finalize()))
+}
+/// True when this device's notes differ from the last sync, or it has never synced.
+pub fn changed(c: &Connection, s: &Settings) -> Result<bool, String> {
+    Ok(match &s.fingerprint { Some(before) => *before != fingerprint(c)?, None => true })
 }
 fn settings_path(data: &Path) -> PathBuf { data.join("onedrive-sync.json") }
 /// Read tolerantly: a missing or damaged file gives a new device id and no folder (nothing is deleted or overwritten until the owner saves a setting).
@@ -135,7 +175,7 @@ pub fn set_folder(data: &Path, folder: &Path) -> Result<Settings, String> {
     let checked = checked_folder(folder, data)?;
     let mut s = load(data);
     s.folder = Some(checked.to_string_lossy().trim_start_matches(r"\\?\").to_string());
-    s.seen = vec![]; s.last_sync_at = None; s.last_file = None;
+    s.seen = vec![]; s.last_sync_at = None; s.last_file = None; s.fingerprint = None;
     save(data, &s)?;
     Ok(s)
 }
@@ -177,7 +217,7 @@ pub fn push(c: &Connection, data: &Path, password: String, overwrite: bool, prev
     for old in stale(&list_files(&dir, &s.device_id)?, prev) { if fs::remove_file(dir.join(&old)).is_ok() { removed += 1; } }
     if !prev {
         s.seen = list_files(&dir, &s.device_id)?.into_iter().map(|f| f.name).collect();
-        s.last_sync_at = Some(now); s.last_file = Some(name.clone());
+        s.last_sync_at = Some(now); s.last_file = Some(name.clone()); s.fingerprint = Some(fingerprint(c)?);
         save(data, &s)?;
     }
     Ok(Pushed { name, bytes, removed })
@@ -197,11 +237,11 @@ pub fn stage_remote(c: &Connection, data: &Path, file: &str, password: String, n
     Ok(backup)
 }
 /// Called after the owner has restored from `file`: this device is now up to date with everything in the folder.
-pub fn mark_pulled(data: &Path, file: &str, now: u64) -> Result<Settings, String> {
+pub fn mark_pulled(c: &Connection, data: &Path, file: &str, now: u64) -> Result<Settings, String> {
     let mut s = load(data);
     let dir = sync_dir(data, &s)?;
     s.seen = list_files(&dir, &s.device_id)?.into_iter().map(|f| f.name).collect();
-    s.last_sync_at = Some(now); s.last_file = Some(file.to_string());
+    s.last_sync_at = Some(now); s.last_file = Some(file.to_string()); s.fingerprint = Some(fingerprint(c)?);
     save(data, &s)?;
     Ok(s)
 }
@@ -229,7 +269,10 @@ pub async fn sync_push(app: AppHandle, password: String, overwrite: bool) -> Res
         let db = app.state::<Db>();
         db.writable()?;
         let c = db.0.lock().map_err(|_| "Database lock poisoned")?;
-        push(&c, &data(&app)?, password, overwrite, false, recovery::now())
+        let d = data(&app)?;
+        let pushed = push(&c, &d, password, overwrite, false, recovery::now())?;
+        crate::autosync::clear_last(&d);
+        Ok(pushed)
     }).await.map_err(|e| e.to_string())?
 }
 #[tauri::command]
@@ -244,8 +287,9 @@ pub async fn sync_prepare_pull(app: AppHandle, file: String, password: String) -
 #[tauri::command]
 pub fn sync_mark_pulled(app: AppHandle, db: State<'_, Db>, file: String) -> Result<SyncStatus, String> {
     let d = data(&app)?;
-    mark_pulled(&d, &file, recovery::now())?;
     let c = db.0.lock().map_err(|_| "Database lock poisoned")?;
+    mark_pulled(&c, &d, &file, recovery::now())?;
+    crate::autosync::clear_last(&d);
     status(&c, &d)
 }
 
@@ -349,7 +393,7 @@ mod tests {
         assert_eq!(safety.name, file_name(1_800_000_300, &b.id(), true));
         assert!(status(&b.db, &b.data).unwrap().newer.is_some(), "until B really restores, A's copy is still offered");
         // After the restore B is up to date; A is not shown B's safety copy as newer.
-        mark_pulled(&b.data, &pushed.name, 1_800_000_400).unwrap();
+        mark_pulled(&b.db, &b.data, &pushed.name, 1_800_000_400).unwrap();
         assert!(status(&b.db, &b.data).unwrap().newer.is_none()); assert_eq!(load(&b.data).last_file.as_deref(), Some(pushed.name.as_str()));
         assert!(status(&a.db, &a.data).unwrap().newer.is_none(), "a safety copy is never offered as newer");
         // B edits and saves; now A sees B's normal file as newer.

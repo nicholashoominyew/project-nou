@@ -26,6 +26,7 @@ import {useReminders,ReminderToast} from "./timetable/reminders";
 import TopTimer from "./timetable/TopTimer";
 import {CheckinPopups,useCheckinPopups} from "./checkins";
 import {UndoHost} from "./undo";
+import {AutoSyncNotice} from "./AutoSync";
 import { INBOX_KEY, parseCapture, pickInbox } from "./captureParse";
 const GatewayPanel=lazy(()=>import("./GatewayPanel"));
 const GraphView=lazy(()=>import("./GraphView"));
@@ -291,6 +292,7 @@ export default function App(){
    <UndoHost/>
    {backupNotice&&<p className="notice" role="status">{backupNotice} Open Workspace tools → Backups & restore.</p>}
    {recoveryBlocked&&<p className="notice">A restore needs review. Notes are read-only until you review Backups & restore.</p>}
+   <AutoSyncNotice canUpdate={!guard&&!recoveryBlocked} onOpenSync={()=>setShowRecovery(true)}/>
    {error&&<div role="alert" className="error">{error}<button onClick={()=>setError("")}>Dismiss</button></div>}
    <div className={splitId&&current&&!showTrash&&!showGraph&&!showFiles&&!showTimetable&&!showHabits&&!showDaily&&!showSettings&&!showBot?"workspace-body split":"workspace-body"}>
    {showBot?<BotsHub disabled={recoveryBlocked} pages={pages} openPage={openPage} onTokens={()=>setShowGateway(true)} onWaiting={setWaiting} refresh={reload}/>

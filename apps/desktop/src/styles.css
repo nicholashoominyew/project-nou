@@ -42,6 +42,8 @@
 .restore-preview { background: #fff6e8; border: 1px solid #e2c798; border-radius: 8px; padding: 20px; margin-top: 18px; }
 .notice { padding: 16px; border-radius: 6px; background: #eaf1e8; line-height: 1.5; overflow-wrap: anywhere; }
 .warning { border-color: #dfba78; background: #fff8ec; }
+.auto-sync-notice { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 8px 16px; padding: 10px 16px; }
+.auto-sync { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 6px; }
 .note-editor .bn-container { min-height: 300px; padding: 16px 0; }
 .note-editor details { margin: 18px 0; }
 .note-editor details textarea { min-height: 150px; width: 100%; }

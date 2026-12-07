@@ -1,4 +1,5 @@
 import { applySettingsSnapshot, saveSettingsSnapshot } from "./syncSettings";
+import { AutoSyncSettings } from "./AutoSync";
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -64,7 +65,7 @@ export default function OneDriveSync({ disabled, onBusyChange, onPrepared }: { d
   const s = status;
   return <section className="recovery-card onedrive-sync" aria-label="Backup and sync with OneDrive">
     <h2>Backup &amp; sync with OneDrive</h2>
-    <p>Keeps an encrypted copy of everything in NOU (notes, databases, tasks, the timetable, habits, uploaded files and your settings) in a folder, such as one inside OneDrive, so another device can pick it up. It works by taking turns: use one device at a time. NOU never merges two devices' notes and never replaces anything without showing you first. Only encrypted files go in the folder, and the password is never stored: use the same one on every device, and keep a copy in your password manager.</p>
+    <p>Keeps an encrypted copy of everything in NOU (notes, databases, tasks, the timetable, habits, uploaded files and your settings) in a folder, such as one inside OneDrive, so another device can pick it up. It works by taking turns: use one device at a time. NOU never merges two devices' notes, and replaces nothing without showing you first unless you turn on automatic sync below. Only encrypted files go in the folder, and the password is not stored unless automatic sync is on: use the same one on every device, and keep a copy in your password manager.</p>
     {error && <p className="error" role="alert">{error}</p>}
     {notice && <p className="notice" role="status">{notice}</p>}
     {s && !s.folder && <div>
@@ -95,6 +96,7 @@ export default function OneDriveSync({ disabled, onBusyChange, onPrepared }: { d
       </div>}
       <button onClick={() => void run(async () => { await refresh(); })}>Check the folder</button>
       <p className="hint">Each save is an encrypted file of up to 64 MB (notes and uploaded files together). If a save is refused for size, use a regular backup instead.</p>
+      <AutoSyncSettings password={password} ready={ready && s.folder_ok} onDone={() => void refresh()} />
       {!!s.files.length && <div><h3>In the folder</h3>
         <ul className="sync-files" aria-label="Files in the sync folder">{s.files.map(f => <li key={f.name}>{when(f.at)} · {f.mine ? "this device" : `another device (${f.device})`} · {kb(f.bytes)}{f.prev ? " · safety copy" : ""}</li>)}</ul></div>}
     </fieldset>}
