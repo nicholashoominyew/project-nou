@@ -2,7 +2,7 @@
 import type { ComponentType } from "react";
 
 /** One headline number, shown on the cover and the last slide. */
-export type Stat = { value: string; label: string; note?: string };
+export type Stat = { value: string; label: string; note?: string; small?: string };
 /** Everything the deck knows about one day. `slides` holds each module's own raw data under its id. */
 export type DeckDay = {
   date: string; // Europe/London, "2026-01-31"

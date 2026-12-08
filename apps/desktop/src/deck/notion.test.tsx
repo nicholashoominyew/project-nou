@@ -70,15 +70,28 @@ describe("reading a daily page", () => {
     const slide = (await loadSlides(SLIDES, early)).find(s => s.module.id === "weather")!;
     expect(slide.module.context(slide.data, early)).toContain("To work 08:00: 4°C, rain 0%. Home 17:00: no figures yet.");
   });
-  it("builds your day from the summary and unticked to-dos", () => {
+  it("notes a day forecast on the ride that has one", () => {
+    const line = (home: string) => parseDailyPage("2026-01-05", "", [h2("Daily summary"), p(`In (08:00): 4°C, rain 0%. Home (17:00): ${home} Lights on: sunset 16:10.`)]).slides.weather;
+    expect(line("6°C, feels like 5°C, rain 10% (day forecast).")).toMatchObject({ rideIn: { time: "08:00", temp: 4, rain: 0 }, rideHome: { temp: 6, rain: 10, dayForecast: true }, sunset: "16:10" });
+    expect(line("6°C, rain 10%. (day forecast)")).toMatchObject({ rideHome: { dayForecast: true } });
+    expect((line("6°C, rain 10%.") as { rideHome: object }).rideHome).not.toHaveProperty("dayForecast");
+  });
+  it("builds your day from the summary, without any to-dos", () => {
     expect(day.slides.day).toEqual({
       plan: [{ start: "10:00", end: "16:00", label: "Studio" }],
       summary: "A Studio day from 10:00 to 16:00. The one thing that most needs you is mentioned only here.",
-      todos: ["Home: Post the example parcel", "Bills: Pay the example bill"],
     });
   });
   it("takes decisions only from unticked to-dos tagged [Needs you]", () => {
     expect(day.slides.needs).toEqual({ items: [{ title: "Pick a colour for the example shelf", from: "" }] });
+  });
+  it("neither shows nor counts the reminder to open the Needs Nick database", async () => {
+    const todo = (text: string) => block("to_do", [text, ["Needs Nick", { href: "https://www.notion.so/needs" }]], { checked: false });
+    const page = (...items: ReturnType<typeof block>[]) => parseDailyPage("2026-01-05", "", [h2("To-do list"), ...items]);
+    const pointer = todo("[Needs you] Open the Needs Nick database to see every open item - ");
+    expect(page(pointer, todo("[Needs you] Pick a pot - ")).slides.needs).toEqual({ items: [{ title: "Pick a pot", from: "" }] });
+    expect(page(pointer).slides.needs).toBeUndefined();
+    expect(page(todo("[Needs you] Open the Needs Nick database and approve the pot - ")).slides.needs).toBeDefined();
   });
   it("has no Needs you slide when no to-do is tagged, whatever the summary says", async () => {
     const none = parseDailyPage("2026-01-05", "", [h2("Daily summary"), p("The open decision needs you."), h2("To-do list"), block("to_do", ["[Home] Sweep"], { checked: false })]);
@@ -169,6 +182,28 @@ describe("today's deck", () => {
     const refused = bridge({ deck_notion_fetch: () => { throw { kind: "auth", message: "Notion refused the token." }; }, deck_cache_load: () => copy("2026-01-05") });
     expect(await todaysDeck(refused.call, "2026-01-05")).toEqual({ kind: "error", message: "Notion refused the token." });
     expect(refused.asked).not.toContain("deck_cache_load");
+  });
+});
+
+describe("opening the deck", () => {
+  it("reads the page from Notion again each time, so a later correction shows", async () => {
+    let wording = "First wording.";
+    vi.mocked(invoke).mockImplementation((async (command: string) => {
+      if (command === "deck_notion_status") return { connected: true, name: "Daily" };
+      if (command === "deck_notion_fetch") return { page: { url: "https://www.notion.so/example-day" }, blocks: [h2("Daily summary"), p(wording)] };
+      if (command === "deck_cache_load") throw new Error("the saved copy is not for when Notion answers");
+    }) as typeof invoke);
+    const look = async () => {
+      const deck = render(<MorningDeck onClose={() => {}} />);
+      await screen.findByRole("dialog", { name: "Morning Deck" });
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+      const shown = document.querySelector(".dk-summary")?.textContent;
+      deck.unmount();
+      return shown;
+    };
+    expect(await look()).toBe("First wording.");
+    wording = "Corrected wording.";
+    expect(await look()).toBe("Corrected wording.");
   });
 });
 

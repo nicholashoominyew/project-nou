@@ -66,10 +66,11 @@ const sentences = (text: string) => text.split(/(?<=[.!?])\s+(?=[A-Z0-9£"'])/).
 /** The 🚲 line: "In (08:00): 6°C, …, rain 0%. Home (17:00): …. Lights on: sunset 15:52." A ride with a time but no figures yet is kept as that. */
 function weather(line: string, headline: string) {
   const ride = (name: string) => {
-    const m = line.match(new RegExp(`\\b${name} \\((\\d{1,2}:\\d{2})\\):(.*?)(?:\\.(?=\\s|$)|$)`, "i"));
+    const m = line.match(new RegExp(`\\b${name} \\((\\d{1,2}:\\d{2})\\):(.*?)(?:\\.(?=\\s|$)|$)(\\s*\\(day forecast\\))?`, "i"));
     if (!m) return null;
     const temp = m[2].match(/^\s*(-?\d+)\s*°C/)?.[1], rain = m[2].match(/\brain (\d+)%/i)?.[1];
-    return { time: m[1], temp: temp === undefined ? null : Number(temp), rain: rain === undefined ? null : Number(rain) };
+    const dayForecast = !!m[3] || /\(day forecast\)\s*$/i.test(m[2]);
+    return { time: m[1], temp: temp === undefined ? null : Number(temp), rain: rain === undefined ? null : Number(rain), ...(dayForecast && { dayForecast }) };
   };
   const rideIn = ride("In"), rideHome = ride("Home");
   if (!rideIn && !rideHome) return undefined;
@@ -125,13 +126,16 @@ export function parseDailyPage(date: string, url: string, blocks: Block[]): Deck
     const m = s.match(/\bfrom (\d{1,2}:\d{2}) to (\d{1,2}:\d{2})\b/);
     return m ? [{ start: m[1], end: m[2], label: s.match(/^An? ([\w '-]{1,24}?) day from\b/)?.[1] ?? "Booked" }] : [];
   });
-  // Decisions are the unticked to-dos tagged [Needs you], and nothing else. They have their own slide, so "Your day" lists the rest.
-  const open = (lines.get("todo_list") ?? []).filter(l => l.kind === "to_do" && !l.done).map(todo).filter(Boolean);
-  const decision = /^needs you:\s*/i;
-  const needs = open.filter(t => decision.test(t)).map(t => ({ title: t.replace(decision, ""), from: "" })).filter(n => n.title);
+  if (prose.length) slides.day = { plan, summary: prose.join(" ") };
+
+  // Decisions are the unticked to-dos tagged [Needs you], and nothing else; no other to-do is shown. The standing reminder
+  // to open the Needs Nick database is not a decision.
+  const open = (lines.get("todo_list") ?? []).filter(l => l.kind === "to_do" && !l.done).map(todo);
+  const needs = open.flatMap(t => {
+    const title = t.match(/^needs you:\s*(.*)$/is)?.[1].trim();
+    return title && !/^open (the )?needs nick( database)?( to see (every|all)( the)? open items?)?\.?$/i.test(title) ? [{ title, from: "" }] : [];
+  });
   if (needs.length) slides.needs = { items: needs };
-  const todos = open.filter(t => !decision.test(t));
-  if (prose.length || todos.length) slides.day = { plan, summary: prose.join(" "), todos };
 
   const lessons = teachings(lines.get("teaching_of_the_day") ?? [], NOTION_LINK.test(url) ? url : "");
   if (lessons.length) slides.teaching = { items: lessons };
