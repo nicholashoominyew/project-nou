@@ -8,14 +8,20 @@ import type { DeckDay, DeckInfo, LoadedSlide, Stat } from "./types";
 export type DeckActions = { askClaude: (text: string) => Promise<string | void>; openNotion: (url: string) => Promise<string | void> };
 
 const WIDTH = 390, HEIGHT = 844, SWIPE = 40, TAP = 10, BACK_ZONE = 0.35;
-/** The slide is drawn at phone size and scaled to the window. */
-const fit = () => Math.min(1.2, window.innerWidth / WIDTH, window.innerHeight / HEIGHT) || 1;
+/**
+ * The slide is drawn at phone size and scaled to the window. `fill` (a phone) then stretches the frame to
+ * the window's own shape, so nothing is left around it.
+ */
+const fit = (fill: boolean) => {
+  const scale = Math.min(fill ? Infinity : 1.2, window.innerWidth / WIDTH, window.innerHeight / HEIGHT) || 1;
+  return fill && window.innerWidth ? { scale, width: window.innerWidth / scale, height: window.innerHeight / scale } : { scale, width: WIDTH, height: HEIGHT };
+};
 
-export default function DeckPlayer({ day, slides, actions, onClose }: { day: DeckDay; slides: LoadedSlide[]; actions: DeckActions; onClose: () => void }) {
+export default function DeckPlayer({ day, slides, actions, onClose, fill = false }: { day: DeckDay; slides: LoadedSlide[]; actions: DeckActions; onClose: () => void; fill?: boolean }) {
   const [at, setAt] = useState(0);
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
-  const [scale, setScale] = useState(fit);
+  const [size, setSize] = useState(() => fit(fill));
   const root = useRef<HTMLDivElement>(null), chevron = useRef<HTMLButtonElement>(null), close = useRef<HTMLButtonElement>(null);
   const from = useRef<{ x: number; y: number; onControl: boolean } | null>(null), swiped = useRef(false), wasOpen = useRef(false);
   const index = Math.min(at, slides.length - 1);
@@ -25,7 +31,7 @@ export default function DeckPlayer({ day, slides, actions, onClose }: { day: Dec
   const go = useCallback((step: number) => setAt(i => Math.max(0, Math.min(slides.length - 1, i + step))), [slides.length]);
   const sheet = useCallback((next: boolean) => { setOpen(next); setNote(""); }, []);
 
-  useEffect(() => { const resize = () => setScale(fit()); window.addEventListener("resize", resize); return () => window.removeEventListener("resize", resize); }, []);
+  useEffect(() => { const resize = () => setSize(fit(fill)); window.addEventListener("resize", resize); return () => window.removeEventListener("resize", resize); }, [fill]);
   useEffect(() => { const before = document.activeElement as HTMLElement | null; root.current?.focus(); return () => before?.focus?.(); }, []);
   useEffect(() => { if (open) close.current?.focus(); else if (wasOpen.current) chevron.current?.focus(); wasOpen.current = open; }, [open]);
   useEffect(() => {
@@ -69,7 +75,7 @@ export default function DeckPlayer({ day, slides, actions, onClose }: { day: Dec
   const notion = module.notionLink(data, day);
   const act = (run: () => Promise<string | void>) => click(() => { setNote(""); void run().then(said => setNote(said || ""), error => setNote(String(error))); });
 
-  return <div className="dk-frame" ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Morning Deck" style={{ width: WIDTH, height: HEIGHT, transform: `scale(${scale})` }}
+  return <div className="dk-frame" ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Morning Deck" style={{ width: size.width, height: size.height, left: `calc(50% - ${size.width / 2}px)`, top: `calc(50% - ${size.height / 2}px)`, transform: `scale(${size.scale})` }}
     onPointerDown={down} onPointerUp={up} onPointerCancel={() => { from.current = null; }}>
     <div className="dk-bars" role="progressbar" aria-label="Progress" aria-valuemin={1} aria-valuemax={slides.length} aria-valuenow={index + 1}>{slides.map((s, i) => <i key={s.module.id} className={i <= index ? "on" : ""} />)}</div>
     <header className="dk-head" inert={open}>

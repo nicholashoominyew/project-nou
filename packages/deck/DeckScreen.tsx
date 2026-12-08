@@ -17,9 +17,11 @@ type Props = {
   keeps: string;
   /** Anything the host puts above the deck, such as window buttons. */
   chrome?: ReactNode;
+  /** Stretch the slides to the whole window, for a phone. */
+  fill?: boolean;
 };
 
-export default function DeckScreen({ call, actions, onClose, keeps, chrome }: Props) {
+export default function DeckScreen({ call, actions, onClose, keeps, chrome, fill }: Props) {
   const [shown, setShown] = useState<Shown | null>(null);
   const [settings, setSettings] = useState<NotionStatus | null>(null);
   const [round, setRound] = useState(0); // read again after the settings change
@@ -53,7 +55,7 @@ export default function DeckScreen({ call, actions, onClose, keeps, chrome }: Pr
       : !shown || !today ? <div className="dk-empty"><p role="status">Reading today's page…</p><button type="button" onClick={onClose}>Close</button></div>
       : today.kind === "missing" ? message("There is no daily page for today yet.")
       : today.kind === "error" ? message(today.message)
-      : shown.slides.length ? <DeckPlayer day={today.day} slides={shown.slides} actions={actions} onClose={onClose} />
+      : shown.slides.length ? <DeckPlayer day={today.day} slides={shown.slides} actions={actions} onClose={onClose} fill={fill} />
       : message("Today's page has nothing for the deck yet.")}
     {!settings && shown && <button type="button" className="dk-setup" onClick={openSettings}>{today?.kind === "deck" && !today.connected ? "Connect Notion" : "Notion settings"}</button>}
   </div>;
