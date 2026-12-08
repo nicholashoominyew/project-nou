@@ -31,7 +31,7 @@ const PAGE: Block[] = [
   h2("📖 Teaching of the day"),
   p(b("05:20 · Claude")),
   block("bulleted_list_item", [b("Water early, not often."), " ", ["Try today:", { italic: true }], " Check one pot before breakfast. ", ["The Invented Book, A. Writer", { italic: true, color: "gray" }], " - ", ["Source", { href: "https://example.com/a" }]]),
-  block("bulleted_list_item", [b("A second teaching.")]),
+  block("bulleted_list_item", [b("A second teaching."), " ", ["Try today:", { italic: true }], " Move one pot into the sun. ", ["Another Invented Book, B. Writer", { color: "gray" }]]),
   h2("✅ To-do list"),
   p(b("06:00 · Helper")),
   block("to_do", ["[Home] Post the example parcel - ", ["Mail", { href: "https://example.com/m" }]], { checked: false }),
@@ -62,7 +62,13 @@ describe("reading a daily page", () => {
     expect(parseDailyPage("2026-01-05", "", [h2("Daily summary"), p("Hello.")]).theme).toBe("Personal Strategy");
   });
   it("reads the rides, rain and daylight", () => {
-    expect(day.slides.weather).toEqual({ headline: "Gloves, some rain", rideIn: { time: "07:30", temp: -1, rain: 20 }, rideHome: { time: "18:00", temp: 3, rain: 60 }, rain: 60, sunrise: "", sunset: "16:10" });
+    expect(day.slides.weather).toEqual({ headline: "Gloves, some rain", rideIn: { time: "07:30", temp: -1, rain: 20 }, rideHome: { time: "18:00", temp: 3, rain: 60 }, sunrise: "", sunset: "16:10", lights: true });
+  });
+  it("keeps a ride that has no figures yet, and claims no sunset or lights the line does not give", async () => {
+    const early = parseDailyPage("2026-01-05", "", [h2("Daily summary"), p("🚲 ", b("Layers"), " · In (08:00): 4°C, feels like 2°C, rain 0%. Home (17:00): no figures yet, check before you leave.")]);
+    expect(early.slides.weather).toEqual({ headline: "Layers", rideIn: { time: "08:00", temp: 4, rain: 0 }, rideHome: { time: "17:00", temp: null, rain: null }, sunrise: "", sunset: "", lights: false });
+    const slide = (await loadSlides(SLIDES, early)).find(s => s.module.id === "weather")!;
+    expect(slide.module.context(slide.data, early)).toContain("To work 08:00: 4°C, rain 0%. Home 17:00: no figures yet.");
   });
   it("builds your day from the summary and unticked to-dos", () => {
     expect(day.slides.day).toEqual({
@@ -79,8 +85,21 @@ describe("reading a daily page", () => {
     expect(none.slides.needs).toBeUndefined();
     expect((await loadSlides(SLIDES, none)).map(s => s.module.id)).toEqual(["cover", "day", "done"]);
   });
-  it("takes the first teaching with what to try and its book", () => {
-    expect(day.slides.teaching).toEqual({ title: "Water early, not often", tryThis: "Check one pot before breakfast.", source: "The Invented Book, A. Writer" });
+  it("takes every teaching with what to try and its book", () => {
+    expect(day.slides.teaching).toMatchObject({ items: [
+      { title: "Water early, not often", tryThis: "Check one pot before breakfast.", source: "The Invented Book, A. Writer" },
+      { title: "A second teaching", tryThis: "Move one pot into the sun.", source: "Another Invented Book, B. Writer" },
+    ] });
+  });
+  it("gives up to five teachings a slide each, linked to its own line and told to Claude alone", async () => {
+    const lines = Array.from({ length: 7 }, (_, i) => ({ ...block("bulleted_list_item", [b(`Lesson ${i + 1}.`)]), id: `0000000${i}-0000-0000-0000-000000000000` }));
+    const many = parseDailyPage("2026-01-05", "https://www.notion.so/example-day", [h2("Teaching of the day"), ...lines]);
+    const slides = await loadSlides(SLIDES, many);
+    expect(slides.map(s => s.module.id)).toEqual(["cover", "teaching-1", "teaching-2", "teaching-3", "teaching-4", "teaching-5", "done"]);
+    const second = slides[2];
+    expect(second.data).toMatchObject({ number: 2, of: 5 });
+    expect(second.module.context(second.data, many)).toBe("Teaching: Lesson 2.");
+    expect(second.module.notionLink(second.data, many)).toBe("https://www.notion.so/example-day#00000001000000000000000000000000");
   });
   it("splits the news and links both slides to the news page", () => {
     expect(day.slides.aec).toEqual({ source: "NewsBot", summary: "An invented firm released an invented viewer.", more: [{ label: "Competitor watch", text: "A made-up rival added a button." }] });
@@ -93,7 +112,7 @@ describe("reading a daily page", () => {
   });
   it("makes the slides, with each opening the right page", async () => {
     const slides = await loadSlides(SLIDES, day);
-    expect(slides.map(s => s.module.id)).toEqual(["cover", "weather", "day", "needs", "aec", "ai", "teaching", "done"]);
+    expect(slides.map(s => s.module.id)).toEqual(["cover", "weather", "day", "needs", "aec", "ai", "teaching-1", "teaching-2", "done"]);
     const link = (id: string) => { const s = slides.find(x => x.module.id === id)!; return s.module.notionLink(s.data, day); };
     expect(link("ai")).toBe(DROP);
     expect(link("weather")).toBe("https://www.notion.so/example-day");

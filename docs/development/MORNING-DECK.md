@@ -23,11 +23,11 @@ Each time the deck opens it asks for the page dated today (Europe/London), API v
 | Slide | Taken from |
 | --- | --- |
 | Cover theme | the bold words on the 🎯 line of **Daily summary** |
-| Weather | the summary line with `In (08:00): 7°C, … rain 0%. Home (17:00): …` and `sunset 15:52` |
+| Weather | the summary line with `In (08:00): 7°C, … rain 0%. Home (17:00): …` and `Lights on: sunset 16:10`. A ride without figures yet is shown as that; sunset and "Lights on" show only when the line has them |
 | Your day | the summary's plain paragraphs, any `from 09:00 to 17:00`, and unticked **To-do list** items. Home and money matters are ordinary to-dos tagged `[Home]` or `[Bills]` |
 | Needs you | unticked **To-do list** items tagged `[Needs you]`, only. With none there is no slide. They are not repeated on Your day |
 | AEC-tech, AI | **AEC & AI news** lines starting with a bold `AEC-tech:` or `AI:`; other bold labels go under AEC-tech |
-| Teaching | the first item under **Teaching of the day** |
+| Teaching 1 to 5 | each item under **Teaching of the day**, up to five, one slide each. Open in Notion goes to that line; Claude is told about that teaching only |
 
 Section names come from `daily/section-registry.json`. The journal is never read. Headings nobody knows are listed on the last slide. If a bot changes how it writes a line, that slide drops out or shows less.
 

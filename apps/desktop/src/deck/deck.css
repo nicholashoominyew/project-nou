@@ -31,6 +31,9 @@
 .dk-stat{flex:1;min-width:0;padding:12px 8px;text-align:center;border:1px solid var(--line);border-radius:8px}
 .dk-stat b{display:block;font:700 30px/1 "Barlow Condensed",var(--font-body);text-transform:uppercase;color:var(--accent)}
 .dk-stat span{display:block;margin-top:4px;font:600 9px var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.dk-stat em{display:block;margin-top:8px;font:500 13px var(--font-body);font-style:normal;color:var(--text)}
+.dk-lights{display:flex;justify-content:center;gap:14px;margin:0;font:600 12px var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
+.dk-lights b{color:var(--accent)}
 .dk-row{display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1px solid var(--line);font-size:16px;line-height:1.4}
 .dk-frame .dk-more{font:500 11px var(--font-mono);color:var(--muted)}
 .dk-plan,.dk-cards{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}

@@ -1,12 +1,13 @@
 // Turns a daily page's Notion blocks into slide data. Section names come from the Daily page's registry. Nothing is made up:
 // a line that cannot be read is left out, and a heading nobody knows is reported. The journal is never read.
 import registry from "../daily/section-registry.json";
+import { MAX_TEACHINGS } from "./slides/teaching";
 import { themeFor } from "./themes";
 import type { DeckDay } from "./types";
 
 type Part = { text: string; bold: boolean; italic: boolean; colour: string; href: string };
 export type Block = { type?: string; children?: Block[]; [key: string]: unknown };
-type Line = { kind: string; parts: Part[]; text: string; done: boolean };
+type Line = { id: string; kind: string; parts: Part[]; text: string; done: boolean };
 
 const parts = (block: Block): Part[] => {
   const rich = (block[block.type ?? ""] as { rich_text?: any[] } | undefined)?.rich_text;
@@ -42,7 +43,7 @@ export function sections(blocks: Block[]): { lines: Map<string, Line[]>; unknown
       }
       if (section && section !== "journal" && text) {
         if (!lines.has(section)) lines.set(section, []);
-        lines.get(section)!.push({ kind, parts: own, text, done: !!(block[kind] as { checked?: boolean } | undefined)?.checked });
+        lines.get(section)!.push({ id: String(block.id ?? ""), kind, parts: own, text, done: !!(block[kind] as { checked?: boolean } | undefined)?.checked });
       }
       if (block.children) walk(block.children, true);
     }
@@ -62,15 +63,18 @@ const labelled = (line: Line) => {
 };
 const sentences = (text: string) => text.split(/(?<=[.!?])\s+(?=[A-Z0-9£"'])/).map(s => s.trim()).filter(Boolean);
 
+/** The 🚲 line: "In (08:00): 6°C, …, rain 0%. Home (17:00): …. Lights on: sunset 15:52." A ride with a time but no figures yet is kept as that. */
 function weather(line: string, headline: string) {
   const ride = (name: string) => {
-    const m = line.match(new RegExp(`\\b${name} \\((\\d{1,2}:\\d{2})\\):\\s*(-?\\d+)\\s*°C(?:[^.]*?rain (\\d+)%)?`, "i"));
-    return m ? { time: m[1], temp: Number(m[2]), rain: m[3] === undefined ? null : Number(m[3]) } : null;
+    const m = line.match(new RegExp(`\\b${name} \\((\\d{1,2}:\\d{2})\\):(.*?)(?:\\.(?=\\s|$)|$)`, "i"));
+    if (!m) return null;
+    const temp = m[2].match(/^\s*(-?\d+)\s*°C/)?.[1], rain = m[2].match(/\brain (\d+)%/i)?.[1];
+    return { time: m[1], temp: temp === undefined ? null : Number(temp), rain: rain === undefined ? null : Number(rain) };
   };
   const rideIn = ride("In"), rideHome = ride("Home");
   if (!rideIn && !rideHome) return undefined;
-  const rain = [rideIn?.rain, rideHome?.rain].filter((r): r is number => typeof r === "number");
-  return { headline, rideIn, rideHome, rain: rain.length ? Math.max(...rain) : null, sunrise: line.match(/sunrise (\d{1,2}:\d{2})/i)?.[1] ?? "", sunset: line.match(/sunset (\d{1,2}:\d{2})/i)?.[1] ?? "" };
+  const time = (word: string) => line.match(new RegExp(`\\b${word} (\\d{1,2}:\\d{2})`, "i"))?.[1] ?? "";
+  return { headline, rideIn, rideHome, sunrise: time("sunrise"), sunset: time("sunset"), lights: /\blights on\b/i.test(line) };
 }
 
 /** "[Topic] One sentence - link" without the link at the end. */
@@ -80,22 +84,25 @@ function todo(line: Line): string {
   return join(list).replace(/\s+[-–]\s*$/, "").replace(/\s+[-–]\s+(https?:\/\/\S+|no link)$/i, "").replace(/^\\?\[([^\]\\]{1,40})\\?\]\s*/, "$1: ");
 }
 
-/** The first teaching on the page: the bold sentence, what to try, and the book. */
-function teaching(lines: Line[]) {
-  const line = lines.find(l => !stamp(l) && /try today:/i.test(l.text)) ?? lines.find(l => !stamp(l));
-  if (!line) return undefined;
-  let i = 0, bold = "";
-  while (line.parts[i]?.bold) bold += line.parts[i++].text;
-  const tryAt = line.parts.findIndex(p => /try today:/i.test(p.text));
-  const source = line.parts.find(p => p.colour === "gray")?.text.trim() ?? "";
-  let tryThis = "";
-  if (tryAt >= 0) {
-    const rest = line.parts.slice(tryAt);
-    const end = rest.findIndex(p => p.colour === "gray" || p.href);
-    tryThis = join(end < 0 ? rest : rest.slice(0, end)).replace(/^.*?try today:\s*/is, "").replace(/\s+[-–]\s*$/, "");
-  }
-  const title = (bold || line.text.split(/try today:/i)[0]).trim().replace(/\.$/, "");
-  return title ? { title, tryThis, source } : undefined;
+/** Every teaching on the page, in order: a line that starts in bold or says what to try. A link goes to that line on the page. */
+function teachings(lines: Line[], url: string) {
+  const written = lines.filter(l => !stamp(l));
+  const led = written.filter(l => l.parts[0]?.bold || /try today:/i.test(l.text));
+  return (led.length ? led : written).flatMap(line => {
+    let i = 0, bold = "";
+    while (line.parts[i]?.bold) bold += line.parts[i++].text;
+    const tryAt = line.parts.findIndex(p => /try today:/i.test(p.text));
+    const source = line.parts.find(p => p.colour === "gray")?.text.trim() ?? "";
+    let tryThis = "";
+    if (tryAt >= 0) {
+      const rest = line.parts.slice(tryAt);
+      const end = rest.findIndex(p => p.colour === "gray" || p.href);
+      tryThis = join(end < 0 ? rest : rest.slice(0, end)).replace(/^.*?try today:\s*/is, "").replace(/\s+[-–]\s*$/, "");
+    }
+    const title = (bold || line.text.split(/try today:/i)[0]).trim().replace(/\.$/, "");
+    const link = url && line.id ? `${url.split("#")[0]}#${line.id.replace(/-/g, "")}` : "";
+    return title ? [{ title, tryThis, source, link }] : [];
+  }).slice(0, MAX_TEACHINGS);
 }
 
 const NOTION_LINK = /^https:\/\/(app\.notion\.com|www\.notion\.so)\//;
@@ -126,8 +133,8 @@ export function parseDailyPage(date: string, url: string, blocks: Block[]): Deck
   const todos = open.filter(t => !decision.test(t));
   if (prose.length || todos.length) slides.day = { plan, summary: prose.join(" "), todos };
 
-  const lesson = teaching(lines.get("teaching_of_the_day") ?? []);
-  if (lesson) slides.teaching = lesson;
+  const lessons = teachings(lines.get("teaching_of_the_day") ?? [], NOTION_LINK.test(url) ? url : "");
+  if (lessons.length) slides.teaching = { items: lessons };
 
   let author = "";
   const news: Record<string, { source: string; summary: string; more: { label: string; text: string }[] }> = {};

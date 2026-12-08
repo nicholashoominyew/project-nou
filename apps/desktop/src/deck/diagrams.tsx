@@ -33,16 +33,20 @@ export function Dial({ blocks }: { blocks: { start: string; end: string; label: 
   </svg>;
 }
 
-/** The day from 05:00 to 22:00: daylight as a bar, the two rides as dots. */
+/** A clock axis from 05:00 to 22:00, read only: hour marks, a flag for each ride and the sunset. No track or round handles, so it is not taken for a slider. */
 export function RideTimeline({ sunrise, sunset, rideIn, rideHome }: { sunrise: string; sunset: string; rideIn: string; rideHome: string }) {
-  const x = (time: string) => { const m = minutes(time); return m === null ? null : Math.min(342, Math.max(0, ((m - 300) / 1020) * 342)); };
-  const rise = x(sunrise), set = x(sunset), dots = [["RIDE IN", x(rideIn)], ["HOME", x(rideHome)]] as const;
-  return <svg className="dk-art" viewBox="0 0 342 76" role="img" aria-label={`Daylight ${sunrise || "unknown"} to ${sunset || "unknown"}; ride in ${rideIn || "unknown"}, ride home ${rideHome || "unknown"}`}>
-    <rect x="0" y="30" width="342" height="12" rx="6" fill="var(--line)" />
-    {rise !== null && set !== null && set > rise && <rect className="dk-grow" x={rise} y="30" width={set - rise} height="12" rx="6" fill="var(--accent)" />}
-    {dots.map(([label, at]) => at !== null && <g className="dk-pop" key={label} style={{ transformOrigin: `${at}px 36px`, animationDelay: "0.7s" }}><circle cx={at} cy="36" r="9" fill="var(--text)" stroke="var(--bg)" strokeWidth="2" /><text className="dk-small" x={Math.min(318, Math.max(26, at))} y="18" textAnchor="middle">{label}</text></g>)}
-    {rise !== null && <text className="dk-small accent" x={Math.max(34, rise)} y="64" textAnchor="middle">UP {sunrise}</text>}
-    {set !== null && <text className="dk-small accent" x={Math.min(308, set)} y="64" textAnchor="middle">SET {sunset}</text>}
+  const at = (m: number) => Math.min(342, Math.max(0, ((m - 300) / 1020) * 342));
+  const x = (time: string) => { const m = minutes(time); return m === null ? null : at(m); };
+  const rise = x(sunrise), set = x(sunset), flags = [["TO WORK", rideIn, x(rideIn)], ["HOME", rideHome, x(rideHome)]] as const;
+  const inside = (n: number) => Math.min(300, Math.max(42, n));
+  return <svg className="dk-art" viewBox="0 0 342 112" role="img" aria-label={`Times of day: to work ${rideIn || "unknown"}, home ${rideHome || "unknown"}${sunrise ? `, sunrise ${sunrise}` : ""}${sunset ? `, sunset ${sunset}` : ""}`}>
+    <text className="dk-small" x="0" y="10">WHEN YOU RIDE</text>
+    {rise !== null && set !== null && set > rise && <rect className="dk-grow" x={rise} y="58" width={set - rise} height="6" fill="var(--accent)" opacity="0.45" />}
+    <line x1="0" x2="342" y1="64" y2="64" stroke="var(--line)" strokeWidth="2" />
+    {[6, 9, 12, 15, 18, 21].map(h => <g key={h}><line x1={at(h * 60)} x2={at(h * 60)} y1="64" y2="70" stroke="var(--line)" strokeWidth="2" /><text className="dk-small" x={at(h * 60)} y="82" textAnchor="middle">{String(h).padStart(2, "0")}:00</text></g>)}
+    {flags.map(([label, time, px]) => px !== null && <g className="dk-pop" key={label} style={{ transformOrigin: `${px}px 64px`, animationDelay: "0.5s" }}><line x1={px} x2={px} y1="36" y2="64" stroke="var(--text)" strokeWidth="2" /><text className="dk-small" x={inside(px)} y="30" textAnchor="middle">{label} {time}</text></g>)}
+    {rise !== null && <text className="dk-small accent" x={inside(rise)} y="106" textAnchor="middle">SUNRISE {sunrise}</text>}
+    {set !== null && <><line x1={set} x2={set} y1="46" y2="94" stroke="var(--accent)" strokeWidth="2" strokeDasharray="4 3" /><text className="dk-small accent" x={inside(set)} y="106" textAnchor="middle">SUNSET {sunset}</text></>}
   </svg>;
 }
 
