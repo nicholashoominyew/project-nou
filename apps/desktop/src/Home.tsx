@@ -107,7 +107,7 @@ export const HOME_WIDGETS: HomeWidget[] = [
 function readLayout(): unknown { try { return JSON.parse(localStorage.getItem(DEFAULT_LAYOUT_KEY) || "null"); } catch { return null; } }
 function writeLayout(layout: HomeLayout) { try { localStorage.setItem(DEFAULT_LAYOUT_KEY, JSON.stringify(layout)); } catch { /* a preference only; the page still works */ } }
 
-export default function Home({ pages, open, openDaily, newPage, disabled, refresh = async () => {}, onManageAccess, widgets = HOME_WIDGETS }: { pages: PageInfo[]; open: (id: string) => void; openDaily: () => void; newPage: () => void; disabled: boolean; refresh?: () => Promise<void>; onManageAccess?: () => void; widgets?: HomeWidget[] }) {
+export default function Home({ pages, open, openDaily, openDeck, newPage, disabled, refresh = async () => {}, onManageAccess, widgets = HOME_WIDGETS }: { pages: PageInfo[]; open: (id: string) => void; openDaily: () => void; openDeck?: () => void; newPage: () => void; disabled: boolean; refresh?: () => Promise<void>; onManageAccess?: () => void; widgets?: HomeWidget[] }) {
   const ids = useMemo(() => widgets.map(w => w.id), [widgets]);
   const [layout, setLayout] = useState<HomeLayout>(() => normalizeLayout(readLayout(), ids));
   const [editing, setEditing] = useState(false);
@@ -139,6 +139,7 @@ export default function Home({ pages, open, openDaily, newPage, disabled, refres
       <div><span className="big-mark" aria-hidden="true">脳</span><h1>{greeting}</h1><p className="hint">{long} · {pages.length ? pages.length + " page" + (pages.length === 1 ? "" : "s") : "your knowledge, your device"}</p></div>
       <div className="home-actions">
         <SunArc store={weather} />
+        {openDeck && <button disabled={disabled} onClick={openDeck}><Icon name="sun" size={15} /> Morning Deck</button>}
         <button className="primary" disabled={disabled} onClick={newPage}>{pages.length ? "New page" : "Create your first page"}</button>
         <button className="icon-button" aria-label="Customize" title="Customize Home" aria-pressed={editing} onClick={() => setEditing(v => !v)}><Icon name="settings" size={17} /></button>
       </div>

@@ -34,6 +34,7 @@ const FileTracker=lazy(()=>import("./FileTracker"));
 const LifeTimetableLazy=lazy(()=>import("./timetable/LifeTimetable"));
 const HabitsLazy=lazy(()=>import("./Habits"));
 const DailyLazy=lazy(()=>import("./daily/Daily"));
+const MorningDeckLazy=lazy(()=>import("./deck/MorningDeck"));
 import QuickFind from "./QuickFind";
 import {DismissibleDetails,useDismiss} from "./Dismissible";
 const NoteEditor=lazy(()=>import("./NoteEditor"));
@@ -75,7 +76,7 @@ export default function App(){
  useEffect(()=>{if(typeof window.matchMedia!=="function")return;const q=window.matchMedia("(max-width: 720px)");let folded=false;const apply=(narrow:boolean)=>{if(narrow){setSidebarOpen(open=>{folded=open;return false})}else if(folded){folded=false;setSidebarOpen(true)}};if(q.matches)apply(true);const on=(e:MediaQueryListEvent)=>apply(e.matches);q.addEventListener?.("change",on);return()=>q.removeEventListener?.("change",on)},[]);
  useEffect(()=>writeSetting("nou-sidebar-open",sidebarOpen),[sidebarOpen]);useEffect(()=>writeSetting("nou-sidebar-width",sidebarWidth),[sidebarWidth]);
  const [backupNotice,setBackupNotice]=useState("");const [iconPicker,setIconPicker]=useState(false);
- const [dragged,setDragged]=useState<string|null>(null);const [dropHint,setDropHint]=useState("");const [quickFind,setQuickFind]=useState(false);const [quickFindText,setQuickFindText]=useState("");const [showShortcuts,setShowShortcuts]=useState(false);const [showGateway,setShowGateway]=useState(false);const [showGraph,setShowGraph]=useState(false);const [showCapture,setShowCapture]=useState(false);const [showFiles,setShowFiles]=useState(false);const [showTimetable,setShowTimetable]=useState(false);const [showHabits,setShowHabits]=useState(false);const [showDaily,setShowDaily]=useState(false);const [dailyDay,setDailyDay]=useState<string|null>(null);const [dailyFocus,setDailyFocus]=useState(false);const [sbQuery,setSbQuery]=useState("");const [showSettings,setShowSettings]=useState(false);const [showBot,setShowBot]=useState(false);const [waiting,setWaiting]=useState(0);const [lockedIds,setLockedIds]=useState<string[]>([]);const [focus,setFocus]=useState(false);const [peekBusy,setPeekBusy]=useState(false);const peekBusyRef=useRef(false);const reportPeekBusy=useCallback((value:boolean)=>{peekBusyRef.current=value;setPeekBusy(value)},[]);
+ const [dragged,setDragged]=useState<string|null>(null);const [dropHint,setDropHint]=useState("");const [quickFind,setQuickFind]=useState(false);const [quickFindText,setQuickFindText]=useState("");const [showShortcuts,setShowShortcuts]=useState(false);const [showGateway,setShowGateway]=useState(false);const [showGraph,setShowGraph]=useState(false);const [showCapture,setShowCapture]=useState(false);const [showFiles,setShowFiles]=useState(false);const [showTimetable,setShowTimetable]=useState(false);const [showHabits,setShowHabits]=useState(false);const [showDaily,setShowDaily]=useState(false);const [dailyDay,setDailyDay]=useState<string|null>(null);const [dailyFocus,setDailyFocus]=useState(false);const [showDeck,setShowDeck]=useState(false);const covered=dailyFocus||showDeck;const [sbQuery,setSbQuery]=useState("");const [showSettings,setShowSettings]=useState(false);const [showBot,setShowBot]=useState(false);const [waiting,setWaiting]=useState(0);const [lockedIds,setLockedIds]=useState<string[]>([]);const [focus,setFocus]=useState(false);const [peekBusy,setPeekBusy]=useState(false);const peekBusyRef=useRef(false);const reportPeekBusy=useCallback((value:boolean)=>{peekBusyRef.current=value;setPeekBusy(value)},[]);
  const [showYouTube,setShowYouTube]=useState(false);const [showAuto,setShowAuto]=useState(false);useEffect(()=>{const open=()=>setShowAuto(true);window.addEventListener(OPEN_AUTO,open);return()=>window.removeEventListener(OPEN_AUTO,open)},[]);
  const pagesRef=useRef<Page[]>([]);pagesRef.current=pages;const closedTabs=useRef<string[]>([]);const nav=useRef({stack:[] as string[],index:-1,skip:false});
  const [zoom,setZoom]=useState<number>(()=>{const z=Number(readSetting<unknown>("nou-zoom",1));return Number.isFinite(z)?Math.min(2,Math.max(0.5,z)):1});
@@ -162,7 +163,7 @@ export default function App(){
  useEffect(()=>{
   const onKey=(event:KeyboardEvent)=>{
    if(event.isComposing||!(event.ctrlKey||event.metaKey)||event.altKey||showRecovery||showImport)return;
-   const key=event.key.toLowerCase();
+   const key=event.key.toLowerCase();if(showDeck&&!(key==="l"&&event.shiftKey))return;
    if(event.key==="\\"){event.preventDefault();setSidebarOpen(open=>!open)}
    else if(key==="q"&&!event.shiftKey){event.preventDefault();setQuickFind(open=>open?false:!guard)}
    else if(key==="a"&&event.shiftKey){event.preventDefault();if(!event.repeat&&!recoveryBlocked&&!busyRef.current)setShowCapture(open=>!open)}
@@ -182,7 +183,7 @@ export default function App(){
    else if(event.key==="Tab"&&tabs.length>1){event.preventDefault();if(guard)return;const at=tabs.indexOf(selected??"");openPage(tabs[(at+(event.shiftKey?-1:1)+tabs.length)%tabs.length])}
   };
   window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey);
- },[guard,recoveryBlocked,showRecovery,showImport,tabs,selected]);
+ },[guard,recoveryBlocked,showRecovery,showImport,tabs,selected,showDeck]);
  useEffect(()=>{
   if(!focus)return;
   const onEsc=(event:KeyboardEvent)=>{if(event.key==="Escape"&&!event.defaultPrevented&&!document.querySelector(".bn-suggestion-menu,.bn-formatting-toolbar,.db-menu,.row-menu"))setFocus(false)};
@@ -252,7 +253,7 @@ export default function App(){
  if(showImport)return <Suspense fallback={<p role="status">Opening import…</p>}><ImportNotePanel onClose={()=>setShowImport(false)} onImported={async id=>{await reload();setShowImport(false);setShowTrash(false);openPage(id)}}/></Suspense>;
  return <EditorFeatures.Provider value={{pages,theme,canNavigate:!guard,open:openPage,create:createChild,upload,uploadFile,onError:e=>setError(String(e)),setPeekBusy:reportPeekBusy}}>
  <main className={"shell"+(focus?" focus":"")+(typing?" typing":"")+(dailyFocus?" daily-focus":"")}>
-  {sidebarOpen&&<aside className="sidebar" style={{width:sidebarWidth}} aria-label="Sidebar" inert={dailyFocus}>
+  {sidebarOpen&&<aside className="sidebar" style={{width:sidebarWidth}} aria-label="Sidebar" inert={covered}>
    <div className="sb-header" data-tauri-drag-region><span className="mark">脳</span><strong className="sb-name">NOU</strong>
     <div className="sb-header-actions"><button aria-label="Close sidebar" title="Close sidebar (Ctrl+\\)" onClick={()=>setSidebarOpen(false)}><Icon name="chevronLeft" size={16}/></button>
      <button aria-label="New page" title="New page (Ctrl+N)" disabled={guard||recoveryBlocked} onClick={()=>void newRootPage()}><Icon name="compose" size={16}/></button></div></div>
@@ -265,6 +266,7 @@ export default function App(){
    <button className={"sb-item"+(showTimetable?" active":"")} disabled={guard} onClick={openTimetable}><Icon name="calendar" size={17}/><span>Life Timetable</span></button>
    <button className={"sb-item"+(showHabits?" active":"")} disabled={guard} onClick={openHabits}><Icon name="check" size={17}/><span>Habits</span></button>
    <button className={"sb-item"+(showDaily?" active":"")} disabled={guard} onClick={()=>openDailyScreen(null)}><Icon name="calendarCheck" size={17}/><span>Daily</span></button>
+   <button className="sb-item" disabled={guard} onClick={()=>setShowDeck(true)}><Icon name="sun" size={17}/><span>Morning Deck</span></button>
    {sbQuery.trim()&&<div className="sb-scroll"><SidebarResults query={sbQuery} pages={pages} disabled={guard} onOpen={id=>{setSbQuery("");openPage(id)}}/></div>}
    <div className="sb-scroll" style={sbQuery.trim()?{display:"none"}:undefined}>
     {favorites.length>0&&<section aria-label="Favorites"><div className="sb-section"><button className="sb-section-title" aria-expanded={favoritesOpen} onClick={()=>setFavoritesOpen(v=>!v)}>Favorites</button></div>
@@ -283,8 +285,8 @@ export default function App(){
     onKeyDown={e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();setSidebarWidth(w=>clampSidebar(w+(e.key==="ArrowRight"?16:-16)))}}}/>
   </aside>}
   <section className={"workspace"+(splitId&&current?" split":"")}>
-   <header className="workspace-topbar">{!sidebarOpen&&<button className="sb-open" aria-label="Open sidebar" title="Open sidebar (Ctrl+\\)" onClick={()=>setSidebarOpen(true)}><Icon name="menu" size={18}/></button>}<div className="tab-strip" data-tauri-drag-region inert={dailyFocus}><div className="page-tabs" role="tablist" aria-label="Open pages">{tabs.map(id=>{const page=pages.find(p=>p.id===id);return page&&<div className={"page-tab "+(id===selected&&!showTrash?"selected":"")} key={id}><button role="tab" aria-selected={id===selected&&!showTrash} disabled={guard} onClick={()=>openPage(id)}><i className="tab-dot" aria-hidden="true"/><span>{page.title}</span></button><button className="close-tab" aria-label={"Close "+page.title+" tab"} disabled={guard} onClick={()=>closeTab(id)}><Icon name="close" size={12}/></button></div>})}</div><button className="tab-new" aria-label="Open a page in a new tab" title="New tab" disabled={guard} onClick={()=>{setQuickFindText("");setQuickFind(true)}}><Icon name="plus" size={14}/></button></div>
-    <div className="window-tools" data-tauri-drag-region inert={dailyFocus}><TopTimer onOpen={openTimetable} disabled={guard}/><button className="theme-tool" aria-label={"Switch to "+(theme==="light"?"dark":"light")+" mode"} title="Light / dark mode" onClick={()=>setTheme(v=>v==="light"?"dark":"light")}><Icon name={theme==="light"?"moon":"sun"} size={17}/></button><button className="fs-tool" aria-label="Toggle fullscreen" title="Fullscreen (F11)" onClick={()=>void toggleFullscreen()}><Icon name="fullscreen" size={17}/></button></div>
+   <header className="workspace-topbar">{!sidebarOpen&&<button className="sb-open" aria-label="Open sidebar" title="Open sidebar (Ctrl+\\)" onClick={()=>setSidebarOpen(true)}><Icon name="menu" size={18}/></button>}<div className="tab-strip" data-tauri-drag-region inert={covered}><div className="page-tabs" role="tablist" aria-label="Open pages">{tabs.map(id=>{const page=pages.find(p=>p.id===id);return page&&<div className={"page-tab "+(id===selected&&!showTrash?"selected":"")} key={id}><button role="tab" aria-selected={id===selected&&!showTrash} disabled={guard} onClick={()=>openPage(id)}><i className="tab-dot" aria-hidden="true"/><span>{page.title}</span></button><button className="close-tab" aria-label={"Close "+page.title+" tab"} disabled={guard} onClick={()=>closeTab(id)}><Icon name="close" size={12}/></button></div>})}</div><button className="tab-new" aria-label="Open a page in a new tab" title="New tab" disabled={guard} onClick={()=>{setQuickFindText("");setQuickFind(true)}}><Icon name="plus" size={14}/></button></div>
+    <div className="window-tools" data-tauri-drag-region inert={covered}><TopTimer onOpen={openTimetable} disabled={guard}/><button className="theme-tool" aria-label={"Switch to "+(theme==="light"?"dark":"light")+" mode"} title="Light / dark mode" onClick={()=>setTheme(v=>v==="light"?"dark":"light")}><Icon name={theme==="light"?"moon":"sun"} size={17}/></button><button className="fs-tool" aria-label="Toggle fullscreen" title="Fullscreen (F11)" onClick={()=>void toggleFullscreen()}><Icon name="fullscreen" size={17}/></button></div>
     <WindowControls/>
    </header>
    <ReminderToast reminder={reminders.toast} dismiss={reminders.dismiss}/>
@@ -311,7 +313,7 @@ export default function App(){
    <div className="document-heading"><div className="page-icon-picker" ref={iconPickerRef}><button className="document-icon" aria-label="Assign page icon" disabled={guard||recoveryBlocked} onClick={()=>setIconPicker(v=>!v)}><Icon name={current.icon} size={32}/></button>{iconPicker&&<div className="icon-picker-popover" role="group" aria-label="Monochrome page icons">{iconNames.map(icon=><button key={icon} aria-label={icon+" icon"} aria-pressed={current.icon===icon} disabled={guard} onClick={()=>void run(async()=>{await invoke("set_page_icon",{pageId:current.id,icon});setIconPicker(false)})}><Icon name={icon} size={22}/></button>)}</div>}</div>
     <input className="title-input" aria-label="Page title" readOnly={guard||recoveryBlocked} defaultValue={current.title} onBlur={e=>{const title=e.target.value.trim()||"Untitled";if(!recoveryBlocked&&title!==current.title)void run(()=>invoke("rename_page",{pageId:current.id,title}))}} onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur()}}/>
    </div><p className="doc-status">Offline · Saved on this device</p><LockGate pageId={current.id} locked={lockedIds.includes(current.id)} title={current.title}><Suspense fallback={<p role="status">Opening editor…</p>}><NoteEditor pageId={current.id} title={current.title} onStatus={onEditorStatus} readOnly={recoveryBlocked}/></Suspense></LockGate></div>
-   :<Home pages={pages} open={openPage} openDaily={()=>openDailyScreen(londonDay(new Date()))} newPage={()=>void newRootPage()} disabled={guard||recoveryBlocked} refresh={reload} onManageAccess={()=>setShowGateway(true)}/>}
+   :<Home pages={pages} open={openPage} openDaily={()=>openDailyScreen(londonDay(new Date()))} openDeck={()=>setShowDeck(true)} newPage={()=>void newRootPage()} disabled={guard||recoveryBlocked} refresh={reload} onManageAccess={()=>setShowGateway(true)}/>}
    {splitId&&current&&!showTrash&&!showGraph&&!showFiles&&!showTimetable&&!showHabits&&!showDaily&&!showSettings&&!showBot&&(()=>{const other=pages.find(p=>p.id===splitId);return other?<aside className="split-pane" aria-label="Split view">
     <header className="split-header"><strong title={other.title}>{other.title||"Untitled"}</strong>
      <button disabled={guard} onClick={swapSplit} title="Swap the two pages">Swap</button>
@@ -331,7 +333,8 @@ export default function App(){
   <hr/><button role="menuitem" className="danger" onClick={()=>{setMenu(null);trashPage(menuPage)}}>Move to Trash</button></div>}
  {focus&&<button className="focus-exit" onClick={()=>setFocus(false)} title="Leave focus mode (Esc)">Exit focus mode</button>}
  {showCapture&&<QuickCapture save={captureText} onOpenInbox={openInbox} onClose={()=>setShowCapture(false)} disabled={recoveryBlocked}/>}
- <button className="fab" inert={dailyFocus} aria-label="Quick capture" title="Quick capture" disabled={recoveryBlocked||busy} onClick={()=>setShowCapture(true)}><Icon name="bolt" size={22}/></button>
+ <button className="fab" inert={covered} aria-label="Quick capture" title="Quick capture" disabled={recoveryBlocked||busy} onClick={()=>setShowCapture(true)}><Icon name="bolt" size={22}/></button>
+ {showDeck&&<Suspense fallback={null}><MorningDeckLazy onClose={()=>setShowDeck(false)}/></Suspense>}
  {showShortcuts&&<ShortcutsHelp onClose={()=>setShowShortcuts(false)}/>}
  {quickFind&&<QuickFind initialQuery={quickFindText} pages={pages} onOpen={id=>{setQuickFind(false);openPage(id)}} onClose={()=>{setQuickFind(false);setQuickFindText("")}}/>}
  </main></EditorFeatures.Provider>;
