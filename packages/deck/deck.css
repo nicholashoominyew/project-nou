@@ -40,6 +40,8 @@
 .dk-frame .dk-more{font:500 11px var(--font-mono);color:var(--muted)}
 .dk-plan,.dk-cards{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .dk-plan li{display:flex;gap:12px;font-size:15px}.dk-plan time{font-family:var(--font-mono);color:var(--muted)}
+.dk-plan.day{gap:3px}.dk-plan.day li{font-size:14px;line-height:1.5}.dk-plan.day span{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.dk-frame .dk-summary.short{-webkit-line-clamp:3}
 .dk-cards{gap:12px}
 .dk-cards li{display:flex;gap:14px;align-items:center;padding:16px;border:2px solid var(--line);border-radius:10px}
 .dk-cards li.first{border-color:var(--accent)}
