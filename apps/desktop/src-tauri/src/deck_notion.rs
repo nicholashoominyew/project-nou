@@ -65,13 +65,29 @@ fn http(token: &str, path: &str, body: Option<&Value>) -> Result<Value, Fail> {
     Err(fail("busy", "Notion is busy. Try again in a minute."))
 }
 
+/// A database reply that names no data source: look among those the token can see for one belonging to it, never another database's.
+/// Says what Notion sent (field names only) when there is none.
+fn search_source(call: &mut Call, id: &str, database: &Value) -> Result<String, Fail> {
+    let query = json!({ "filter": { "property": "object", "value": "data_source" }, "page_size": 100 });
+    let found = call("/search", Some(&query))?["results"].as_array().cloned().unwrap_or_default();
+    let ours: Vec<&Value> = found.iter().filter(|s| s["parent"]["database_id"].as_str().and_then(parse_id).as_deref() == Some(id)).collect();
+    let chosen = ours.iter().find(|s| s["title"][0]["plain_text"] == "Daily").or_else(|| ours.first());
+    chosen.and_then(|s| s["id"].as_str()).map(str::to_string).ok_or_else(|| {
+        let fields = database.as_object().map(|o| o.keys().map(String::as_str).collect::<Vec<_>>().join(", ")).unwrap_or_default();
+        fail("access", format!("Notion showed this token the database but not its data source (it sent: {fields}; data sources the token can see: {}). In the database's settings choose Manage data sources, then Copy data source ID, and paste that here instead of the link.", found.len()))
+    })
+}
+
 /// From a database (or data source) id to the data source to query and its date column.
 fn find_source(call: &mut Call, id: &str) -> Result<Config, Fail> {
     let source_id = match call(&format!("/databases/{id}"), None) {
         Ok(database) => {
             let sources = database["data_sources"].as_array().cloned().unwrap_or_default();
             let chosen = sources.iter().find(|s| s["name"] == "Daily").or_else(|| sources.first());
-            chosen.and_then(|s| s["id"].as_str()).map(str::to_string).ok_or_else(|| fail("access", "Notion found the database but did not show this token what is in it. Check the integration has \"Read content\" turned on and the database is in its content access, then save again."))?
+            match chosen.and_then(|s| s["id"].as_str()) {
+                Some(found) => found.to_string(),
+                None => search_source(call, id, &database)?,
+            }
         }
         Err(e) if e.kind == "access" || e.kind == "other" => id.to_string(),
         Err(e) => return Err(e),
@@ -222,12 +238,22 @@ mod tests {
         else { json!({ "title": [{ "plain_text": "Daily" }], "properties": { "Made": { "type": "date" }, "Date": { "type": "date" }, "Name": { "type": "title" } } }) })
     }
 
+    /// Notion's partial reply names no data source, so the token's own list of data sources is searched.
+    fn partial(owner: &'static str) -> impl FnMut(&str, Option<&Value>) -> Result<Value, Fail> {
+        move |path, body| match path {
+            "/search" => Ok(json!({ "results": [{ "id": SOURCE, "title": [{ "plain_text": "Daily" }], "parent": { "type": "database_id", "database_id": owner } }] })),
+            p if p.starts_with("/databases/") => Ok(json!({ "object": "database", "id": ID })),
+            p => fake(p, body),
+        }
+    }
+
     #[test]
-    fn a_database_shown_without_its_contents_says_what_to_check() {
-        // Notion's partial reply: the database, with nothing in it.
-        let error = find_source(&mut |_, _| Ok(json!({ "object": "database", "id": ID })), ID).err().unwrap();
+    fn finds_the_data_source_by_searching_when_the_database_names_none() {
+        assert_eq!(find_source(&mut partial(ID), ID).ok().unwrap().data_source_id, SOURCE);
+        // One that belongs to another database is never taken.
+        let error = find_source(&mut partial("ffffffffffffffffffffffffffffffff"), ID).err().unwrap();
         assert_eq!(error.kind, "access");
-        assert!(error.message.contains("Read content"));
+        assert!(error.message.contains("it sent: id, object; data sources the token can see: 1"), "{}", error.message);
     }
 
     #[test]
