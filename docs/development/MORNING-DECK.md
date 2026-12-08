@@ -3,13 +3,13 @@
 A story-style deck of about three minutes that ends. Open it from **Morning Deck** in the sidebar or on Home.
 
 ## What is built (stage 1 of 3)
-- Desktop player with nine slides, **invented data only**, labelled "Sample" on screen.
+- Desktop player with eight slides (Japanese is left out for now), **invented data only**, labelled "Sample" on screen.
 - Controls: tap the right 65% for next, the left 35% for back. Arrow keys, Space and Esc. Swipe up, the chevron or ↑ opens the sheet; swipe down, a tap outside, ×, Esc or ↓ closes it.
 - Sheet: **Ask Claude** (three questions) opens a new chat with the text filled in and not sent. **Open in Notion** is off until stage 2.
 - Dark and light follow the app. Motion stops with reduced motion.
 
 ## Not built yet
-Stage 2: Notion settings, token (DPAPI), fetch, parsing, cache, "no page for today". The three Japanese sources. Stage 3: Android, the shared package and the reminder. Delivery of the daily illustration (the slide already accepts one).
+Stage 2: Notion settings, token (DPAPI), fetch, parsing, cache, "no page for today". The Japanese slide: its module and date rotation are written but it is not in `registry.ts`, and its three sources have not been chosen. Stage 3: Android, the shared package and the reminder. Delivery of the daily illustration (the slide already accepts one).
 
 ## Where it lives
 `apps/desktop/src/deck/`. Only `MorningDeck.tsx` uses Tauri; the rest is meant to move to a shared package for Android. `src-tauri/src/deck.rs` opens links and allows only Claude's new-chat address and Notion pages. If Windows has no program for `claude:` it opens `https://claude.ai/new` instead.

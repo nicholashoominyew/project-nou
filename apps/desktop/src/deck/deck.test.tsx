@@ -37,8 +37,8 @@ const key = (k: string) => fireEvent.keyDown(document.activeElement ?? document.
 const sheet = () => screen.queryByRole("group", { name: /^Options for/ });
 
 describe("which slides a day has", () => {
-  it("shows the nine in order", async () => {
-    expect((await loadSlides(SLIDES, day)).map(s => s.module.name)).toEqual(["Cover", "Weather", "Your day", "Needs you", "AEC-tech", "AI", "Japanese", "Teaching", "Done"]);
+  it("shows the eight in order, with Japanese left out for now", async () => {
+    expect((await loadSlides(SLIDES, day)).map(s => s.module.name)).toEqual(["Cover", "Weather", "Your day", "Needs you", "AEC-tech", "AI", "Teaching", "Done"]);
   });
   it("leaves out a slide with nothing, and counts only what is shown", async () => {
     const { slides, frame } = await start({ ...day, slides: { needs: { items: [{ title: "Pick one" }] }, aec: { title: "" }, day: { plan: [] } } });
@@ -69,31 +69,31 @@ describe("controls", () => {
   it("goes on with the right 65% and back with the left 35%", async () => {
     const { frame } = await start();
     press(frame, 100 + 400 * 0.36, 300);
-    expect(slideName()).toBe("Slide 2 of 9: Weather");
+    expect(slideName()).toBe("Slide 2 of 8: Weather");
     press(frame, 100 + 400 * 0.34, 300);
-    expect(slideName()).toBe("Slide 1 of 9: Cover");
+    expect(slideName()).toBe("Slide 1 of 8: Cover");
   });
   it("ends: nothing past the last slide or before the first", async () => {
     const { frame } = await start();
     press(frame, 120, 300);
-    expect(slideName()).toBe("Slide 1 of 9: Cover");
+    expect(slideName()).toBe("Slide 1 of 8: Cover");
     for (let i = 0; i < 12; i++) press(frame, 450, 300);
-    expect(slideName()).toBe("Slide 9 of 9: Done");
+    expect(slideName()).toBe("Slide 8 of 8: Done");
     expect(screen.queryByRole("button", { name: /refresh|more|replay/i })).toBeNull();
   });
   it("opens the sheet on a swipe up without also changing slide, and closes it on a swipe down", async () => {
     const { frame } = await start();
     press(frame, 450, 600, 450, 500);
     expect(sheet()).not.toBeNull();
-    expect(slideName()).toBe("Slide 1 of 9: Cover");
+    expect(slideName()).toBe("Slide 1 of 8: Cover");
     press(sheet()!, 300, 600, 300, 700);
     expect(sheet()).toBeNull();
-    expect(slideName()).toBe("Slide 1 of 9: Cover");
+    expect(slideName()).toBe("Slide 1 of 8: Cover");
   });
   it("ignores a sideways drag", async () => {
     const { frame } = await start();
     press(frame, 450, 300, 300, 310);
-    expect(slideName()).toBe("Slide 1 of 9: Cover");
+    expect(slideName()).toBe("Slide 1 of 8: Cover");
     expect(sheet()).toBeNull();
   });
   it("opens the sheet from the chevron and closes it with × or a tap outside", async () => {
@@ -104,18 +104,18 @@ describe("controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Options: Notion and Claude" }));
     fireEvent.click(screen.getByRole("button", { name: "Close options" }));
     expect(sheet()).toBeNull();
-    expect(slideName()).toBe("Slide 1 of 9: Cover");
+    expect(slideName()).toBe("Slide 1 of 8: Cover");
   });
   it("works from the keyboard", async () => {
     const { onClose } = await start();
     key("ArrowRight"); key(" ");
-    expect(slideName()).toBe("Slide 3 of 9: Your day");
+    expect(slideName()).toBe("Slide 3 of 8: Your day");
     key("ArrowLeft");
-    expect(slideName()).toBe("Slide 2 of 9: Weather");
+    expect(slideName()).toBe("Slide 2 of 8: Weather");
     key("ArrowUp");
     expect(sheet()).not.toBeNull();
     key("ArrowRight");
-    expect(slideName()).toBe("Slide 2 of 9: Weather");
+    expect(slideName()).toBe("Slide 2 of 8: Weather");
     key("Escape");
     expect(sheet()).toBeNull();
     expect(onClose).not.toHaveBeenCalled();

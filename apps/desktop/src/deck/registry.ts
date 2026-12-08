@@ -4,9 +4,9 @@ import { weather } from "./slides/weather";
 import { yourDay } from "./slides/day";
 import { needsYou } from "./slides/needs";
 import { aecTech, ai } from "./slides/news";
-import { japanese } from "./slides/japanese";
+// Japanese is left out for now: to bring it back, import `japanese` from "./slides/japanese" and put it before `teaching`.
 import { teaching } from "./slides/teaching";
 import { done } from "./slides/done";
 import type { SlideModule } from "./types";
 
-export const SLIDES: SlideModule[] = [cover, weather, yourDay, needsYou, aecTech, ai, japanese, teaching, done];
+export const SLIDES: SlideModule[] = [cover, weather, yourDay, needsYou, aecTech, ai, teaching, done];
