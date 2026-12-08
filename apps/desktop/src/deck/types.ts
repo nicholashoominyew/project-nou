@@ -10,6 +10,12 @@ export type DeckDay = {
   /** True for invented data, which the player labels on screen. */
   sample: boolean;
   notionUrl?: string;
+  /** Pages behind particular slides, when they are not the day page itself. */
+  links?: Record<string, string>;
+  /** Headings on the page that the deck does not know. */
+  unread?: string[];
+  /** Said on every slide when this is not freshly read: an offline or older copy. */
+  notice?: string;
   /** The day's one drawn illustration, as an image data: address. */
   illustration?: string;
   slides: Record<string, unknown>;

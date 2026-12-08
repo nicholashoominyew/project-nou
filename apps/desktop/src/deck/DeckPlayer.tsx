@@ -77,6 +77,7 @@ export default function DeckPlayer({ day, slides, actions, onClose }: { day: Dec
       <span className="dk-name">{module.name}</span>
       <button type="button" className="dk-x" aria-label="Close the deck" onClick={click(onClose)}>×</button>
     </header>
+    {day.notice && <p className="dk-notice" role="status">{day.notice}</p>}
     <section className="dk-slide" key={module.id} aria-live="polite" aria-label={`Slide ${index + 1} of ${slides.length}: ${module.name}`}>
       <div className="dk-sweep" aria-hidden="true" />
       <div className="dk-kanji" aria-hidden="true" lang="ja">{module.kanji}</div>

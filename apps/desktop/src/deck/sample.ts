@@ -8,7 +8,7 @@ export const sampleDay = (date: string): DeckDay => ({
     weather: { headline: "Take a waterproof", rideIn: { time: "08:00", temp: 9 }, rideHome: { time: "17:30", temp: 7 }, rain: 40, sunrise: "07:45", sunset: "16:05" },
     day: {
       plan: [{ start: "05:00", end: "06:00", label: "Reading" }, { start: "09:00", end: "17:00", label: "Work" }, { start: "19:00", end: "20:00", label: "Cooking" }],
-      home: ["Water the plants"], money: [{ label: "Example subscription", amount: "£5.00" }], todos: ["Book the example appointment", "Reply to the sample message"],
+      todos: ["Home: Water the plants", "Bills: Pay the example subscription", "Reply to the sample message"],
     },
     needs: { items: [{ title: "Choose a colour for the example shelf", from: "Sample bot" }, { title: "Approve the sample plan", from: "Sample bot" }] },
     aec: { title: "Example studio ships a drawing checker", source: "Sample feed", summary: "An invented tool that reads plans and lists clashes.", points: ["Upload the model", "Check for clashes", "Send the list to site"] },

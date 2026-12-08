@@ -39,7 +39,7 @@ fn store(data: &Path, config: &Config) -> Result<(), String> { schedule::atomic_
 
 // ---- the saved password ----
 #[cfg(target_os = "windows")]
-mod secret {
+pub(crate) mod secret {
     use std::ffi::c_void;
     #[repr(C)]
     struct Blob { len: u32, data: *mut u8 }
@@ -60,7 +60,7 @@ mod secret {
             if protect { CryptProtectData(&source, std::ptr::null(), std::ptr::null(), std::ptr::null(), std::ptr::null(), UI_FORBIDDEN, &mut out) }
             else { CryptUnprotectData(&source, std::ptr::null_mut(), std::ptr::null(), std::ptr::null(), std::ptr::null(), UI_FORBIDDEN, &mut out) }
         };
-        if ok == 0 || out.data.is_null() { return Err("Windows could not protect or read the saved sync password".into()); }
+        if ok == 0 || out.data.is_null() { return Err("Windows could not protect or read the saved secret".into()); }
         let bytes = unsafe { std::slice::from_raw_parts(out.data, out.len as usize).to_vec() };
         unsafe { LocalFree(out.data as *mut c_void) };
         Ok(bytes)
@@ -69,7 +69,7 @@ mod secret {
     pub fn unprotect(sealed: &[u8]) -> Result<Vec<u8>, String> { run(sealed, false) }
 }
 #[cfg(not(target_os = "windows"))]
-mod secret {
+pub(crate) mod secret {
     pub fn protect(_: &[u8]) -> Result<Vec<u8>, String> { Err("Automatic sync is supported on Windows only".into()) }
     pub fn unprotect(_: &[u8]) -> Result<Vec<u8>, String> { Err("Automatic sync is supported on Windows only".into()) }
 }

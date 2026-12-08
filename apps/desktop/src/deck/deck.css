@@ -1,7 +1,14 @@
 /* Morning Deck. Colours are the theme.css tokens, so dark is near-black with pale yellow and light is white with deep blue. No gradients or drop shadows. */
 .dk-overlay{position:fixed;inset:0;z-index:200;display:grid;place-items:center;overflow:hidden;background:var(--panel);color:var(--text)}
 .dk-window{position:absolute;top:0;left:0;right:0;height:32px;display:flex;justify-content:flex-end;z-index:1}
-.dk-empty{text-align:center}
+.dk-empty{max-width:360px;padding:0 20px;text-align:center}
+.dk-setup{position:absolute;left:12px;bottom:12px;z-index:2;font-size:12px;color:var(--muted)}
+.dk-settings{display:flex;flex-direction:column;gap:12px;width:min(440px,calc(100vw - 40px));max-height:calc(100vh - 60px);overflow:auto}
+.dk-settings h2,.dk-settings p{margin:0}
+.dk-settings label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.dk-settings input{padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font:inherit}
+.dk-settings .hint{margin:0;padding:0;font-size:12px;color:var(--muted)}
+.dk-settings-actions{display:flex;gap:8px}
 .dk-frame{position:absolute;left:calc(50% - 195px);top:calc(50% - 422px);box-sizing:border-box;display:flex;flex-direction:column;gap:18px;padding:24px 24px 8px;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:1.5;touch-action:none;user-select:none;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
 .dk-frame button{font-family:inherit;cursor:pointer;box-shadow:none}.dk-frame button:disabled{cursor:default}
 .dk-bars{display:flex;gap:4px}.dk-bars i{flex:1;height:4px;border-radius:2px;background:var(--line);transition:background .4s}.dk-bars i.on{background:var(--accent)}
@@ -15,7 +22,10 @@
 .dk-body{position:relative;display:flex;flex-direction:column;gap:14px;max-height:100%}
 .dk-body p{margin:0;overflow-wrap:anywhere}
 .dk-frame .dk-title{margin:0;font:700 44px/.98 "Barlow Condensed",var(--font-body);letter-spacing:0;text-transform:uppercase;overflow-wrap:anywhere}
-.dk-frame .dk-title.s{font-size:34px}.dk-frame .dk-title.l{font-size:68px}
+.dk-frame .dk-title.s{font-size:34px}.dk-frame .dk-title.l{font-size:68px}.dk-frame .dk-title.long{font-size:30px;line-height:1.05}
+.dk-frame .dk-story{font-size:21px;line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:10;overflow:hidden}
+.dk-frame .dk-summary{font-size:15px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;flex:none}
+.dk-frame .dk-notice{margin:0;padding:4px 10px;border:1px solid var(--accent);border-radius:4px;font:600 11px var(--font-mono);color:var(--accent);text-align:center}
 .dk-frame .dk-lead{font-size:17px;line-height:1.45;color:var(--muted)}
 .dk-stats{display:flex;gap:8px}
 .dk-stat{flex:1;min-width:0;padding:12px 8px;text-align:center;border:1px solid var(--line);border-radius:8px}

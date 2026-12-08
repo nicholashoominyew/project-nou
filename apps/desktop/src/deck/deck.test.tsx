@@ -194,6 +194,7 @@ describe("look", () => {
     expect(JSON.stringify(sampleDay("2026-01-05"))).not.toMatch(/\p{Extended_Pictographic}/u);
   });
   it("labels the invented deck as a sample", async () => {
+    vi.mocked(invoke).mockResolvedValue({ connected: false, name: "" });
     render(<MorningDeck onClose={() => {}} />);
     expect(await screen.findByText("Sample")).toBeTruthy();
   });
