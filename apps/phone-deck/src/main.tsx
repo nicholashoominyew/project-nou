@@ -11,11 +11,11 @@ import "../../desktop/src/styles.css";
 import "../../desktop/src/theme.css";
 import "./phone.css";
 import DeckScreen from "@nou/deck/DeckScreen";
-import { call, close, phoneActions, timetable } from "./native";
+import { call, close, phoneActions } from "./native";
 
 // Light or dark is the app's own theme setting, passed in the address.
 document.documentElement.dataset.theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light";
 
 createRoot(document.getElementById("root")!).render(
-  <DeckScreen fill timetable={timetable} call={call} actions={phoneActions} onClose={close} keeps="protected by the Android Keystore and stays on this phone" />,
+  <DeckScreen fill call={call} actions={phoneActions} onClose={close} keeps="protected by the Android Keystore and stays on this phone" />,
 );

@@ -11,7 +11,6 @@ import DeckPlayer from "@nou/deck/DeckPlayer";
 import { Illustration } from "@nou/deck/diagrams";
 import MorningDeck, { desktopActions } from "./MorningDeck";
 import { SLIDES } from "@nou/deck/registry";
-import { withTimetable } from "@nou/deck/source";
 import { sampleDay } from "@nou/deck/sample";
 import { pickJapanese } from "@nou/deck/slides/japanese";
 import { DECK_THEMES, themeFor } from "@nou/deck/themes";
@@ -198,26 +197,5 @@ describe("look", () => {
     vi.mocked(invoke).mockResolvedValue({ connected: false, name: "" });
     render(<MorningDeck onClose={() => {}} />);
     expect(await screen.findByText("Sample")).toBeTruthy();
-  });
-});
-
-describe("the phone's timetable", () => {
-  const blocks = [{ start: "07:00", end: "08:00", label: "Reading" }, { start: "19:00", end: "20:00", label: "Cooking" }];
-
-  it("lists the whole day without the dial, and drops the sample's summary", async () => {
-    const mine = withTimetable(day, blocks);
-    const slides = await loadSlides(SLIDES, mine);
-    const slide = slides.find(s => s.module.id === "day")!;
-    const view = render(<slide.module.Component data={slide.data as never} day={mine} deck={{ position: 1, total: 1, stats: [] }} />);
-    expect(view.container.querySelectorAll(".dk-plan.day li")).toHaveLength(2);
-    expect(view.container.querySelector("svg")).toBeNull();
-    expect(view.container.querySelector(".dk-summary")).toBeNull();
-    expect(slide.module.context(slide.data as never, mine)).toContain("19:00-20:00 Cooking.");
-  });
-
-  it("keeps the page's summary, and changes nothing when there are no blocks", () => {
-    const read = { ...day, sample: false, slides: { day: { summary: "An invented summary.", plan: [] } } };
-    expect(withTimetable(read, blocks).slides.day).toEqual({ plan: blocks, summary: "An invented summary.", fromTimetable: true });
-    expect(withTimetable(read, [])).toBe(read);
   });
 });

@@ -16,18 +16,6 @@ export const failMessage = (error: unknown): string => (error as { message?: str
 const canUseCopy = (error: unknown) => ["offline", "busy"].includes((error as { kind?: string })?.kind ?? "");
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 
-export type PlanBlock = { start: string; end: string; label: string };
-
-/**
- * Where the host has its own timetable (the phone), its blocks are the day's plan, in place of any times read from
- * the page. The page's summary stays; the sample's goes, as it describes an invented day.
- */
-export function withTimetable(day: DeckDay, blocks: PlanBlock[]): DeckDay {
-  if (!blocks.length) return day;
-  const summary = day.sample ? "" : (day.slides.day as { summary?: string } | undefined)?.summary ?? "";
-  return { ...day, slides: { ...day.slides, day: { plan: blocks, summary, fromTimetable: true } } };
-}
-
 export async function todaysDeck(call: Call, date: string, now = new Date()): Promise<Today> {
   try {
     const status = await call<NotionStatus>("deck_notion_status");

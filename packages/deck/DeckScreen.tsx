@@ -7,7 +7,7 @@ import { londonDay } from "../../apps/desktop/src/daily/logic";
 import DeckPlayer, { type DeckActions } from "./DeckPlayer";
 import DeckSettings from "./DeckSettings";
 import { SLIDES } from "./registry";
-import { todaysDeck, withTimetable, type Call, type NotionStatus, type PlanBlock, type Today } from "./source";
+import { todaysDeck, type Call, type NotionStatus, type Today } from "./source";
 import { loadSlides, type LoadedSlide } from "./types";
 
 type Shown = { today: Today; slides: LoadedSlide[] };
@@ -19,11 +19,9 @@ type Props = {
   chrome?: ReactNode;
   /** Stretch the slides to the whole window, for a phone. */
   fill?: boolean;
-  /** The host's own timetable for a date, when it has one. */
-  timetable?: (date: string) => Promise<PlanBlock[]>;
 };
 
-export default function DeckScreen({ call, actions, onClose, keeps, chrome, fill, timetable }: Props) {
+export default function DeckScreen({ call, actions, onClose, keeps, chrome, fill }: Props) {
   const [shown, setShown] = useState<Shown | null>(null);
   const [settings, setSettings] = useState<NotionStatus | null>(null);
   const [round, setRound] = useState(0); // read again after the settings change
@@ -31,15 +29,12 @@ export default function DeckScreen({ call, actions, onClose, keeps, chrome, fill
     let off = false;
     setShown(null);
     void (async () => {
-      const date = londonDay(new Date());
-      const read = await todaysDeck(call, date);
-      // A timetable that cannot be read costs nothing: the deck is shown as read.
-      const today = read.kind === "deck" && timetable ? { ...read, day: withTimetable(read.day, await timetable(date).catch(() => [])) } : read;
+      const today = await todaysDeck(call, londonDay(new Date()));
       const slides = today.kind === "deck" ? await loadSlides(SLIDES, today.day) : [];
       if (!off) setShown({ today, slides });
     })();
     return () => { off = true; };
-  }, [call, round, timetable]);
+  }, [call, round]);
 
   const openSettings = useCallback(() => void call<NotionStatus>("deck_notion_status").catch(() => ({ connected: false, name: "" })).then(setSettings), [call]);
   const closeSettings = useCallback(() => { setSettings(null); setRound(r => r + 1); }, []);

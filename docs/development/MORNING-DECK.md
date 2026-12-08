@@ -39,8 +39,6 @@ cd ..\nou_android
 
 Install over the app (`-r`). Uninstalling it deletes the phone's timetable, ticks and captures.
 
-**Your day** on the phone lists the whole of today from the app's imported timetable (week A or B), under the page's summary, in place of the dial. With no timetable imported it is the same as on the desktop.
-
 **Set up on the phone**
 1. Notion: open the deck, press **Connect Notion**, then paste the token and database link.
 2. Reminder: **Settings → Morning Deck**, turn on **Daily reminder** and choose the time. Tapping the notification opens the deck.

@@ -2,7 +2,7 @@
 // One JSON message out, one back with the same id. Commands carry the desktop's names.
 import { webLink } from "@nou/deck/ask";
 import type { DeckActions } from "@nou/deck/DeckPlayer";
-import type { Call, PlanBlock } from "@nou/deck/source";
+import type { Call } from "@nou/deck/source";
 
 type Bridge = { postMessage(text: string): void; onmessage: ((event: { data: string }) => void) | null };
 type Reply = { id: number; ok?: unknown; error?: { kind: string; message: string } };
@@ -25,9 +25,6 @@ export const call: Call = <T,>(command: string, args?: Record<string, unknown>) 
   waiting.set(id, { resolve, reject });
   bridge.postMessage(JSON.stringify({ id, command, args: args ?? {} }));
 });
-
-/** The timetable the app already holds. */
-export const timetable = (date: string) => call<{ plan: PlanBlock[] }>("deck_timetable", { date }).then(reply => reply.plan);
 
 export const close = () => void call("deck_close").catch(() => undefined);
 
