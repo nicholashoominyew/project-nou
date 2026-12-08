@@ -71,7 +71,7 @@ fn find_source(call: &mut Call, id: &str) -> Result<Config, Fail> {
         Ok(database) => {
             let sources = database["data_sources"].as_array().cloned().unwrap_or_default();
             let chosen = sources.iter().find(|s| s["name"] == "Daily").or_else(|| sources.first());
-            chosen.and_then(|s| s["id"].as_str()).map(str::to_string).ok_or_else(|| fail("access", "That database has no data source this token can see"))?
+            chosen.and_then(|s| s["id"].as_str()).map(str::to_string).ok_or_else(|| fail("access", "Notion found the database but did not show this token what is in it. Check the integration has \"Read content\" turned on and the database is in its content access, then save again."))?
         }
         Err(e) if e.kind == "access" || e.kind == "other" => id.to_string(),
         Err(e) => return Err(e),
@@ -220,6 +220,14 @@ mod tests {
     fn fake(path: &str, _body: Option<&Value>) -> Result<Value, Fail> {
         Ok(if path.starts_with("/databases/") { json!({ "data_sources": [{ "id": SOURCE, "name": "Daily" }] }) }
         else { json!({ "title": [{ "plain_text": "Daily" }], "properties": { "Made": { "type": "date" }, "Date": { "type": "date" }, "Name": { "type": "title" } } }) })
+    }
+
+    #[test]
+    fn a_database_shown_without_its_contents_says_what_to_check() {
+        // Notion's partial reply: the database, with nothing in it.
+        let error = find_source(&mut |_, _| Ok(json!({ "object": "database", "id": ID })), ID).err().unwrap();
+        assert_eq!(error.kind, "access");
+        assert!(error.message.contains("Read content"));
     }
 
     #[test]
