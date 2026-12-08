@@ -1,0 +1,23 @@
+/* The phone's own layout around the shared pieces. */
+html,body,#root{margin:0;height:100%;min-width:0}
+body{overflow:hidden}
+.ph-screen{box-sizing:border-box;height:100%;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);background:var(--panel);color:var(--text)}
+.ph-screen>*{flex:none}
+.ph-head h1{margin:2px 0 0;font:700 40px/1 "Barlow Condensed",var(--font-body);text-transform:uppercase}
+.ph-actions{display:flex;gap:10px}
+.ph-screen .tt-card{padding:18px}
+.ph-screen .tt-card h2{margin:0 0 6px;font-size:16px}
+.ph-screen .tt-card p{margin:0 0 12px}
+.ph-screen .tt-now{flex:none}
+.ph-screen .tt-btn{min-height:44px}
+.ph-blocks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ph-blocks li{display:grid;grid-template-columns:6px 96px 1fr;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.ph-blocks li i{align-self:stretch;border-radius:3px}
+.ph-blocks time{font:500 12px var(--font-mono);color:var(--muted)}
+.ph-blocks li.now{border-color:var(--accent);border-width:2px;font-weight:600}
+.ph-blocks li.past{opacity:.5}
+.ph-row{display:flex;align-items:center;gap:10px;min-height:44px}
+.ph-row input[type=checkbox]{width:22px;height:22px}
+.ph-row input[type=time]{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text)}
+.ph-hint{font-size:13px;color:var(--muted)}
+.dk-setup{bottom:calc(env(safe-area-inset-bottom) + 10px)}

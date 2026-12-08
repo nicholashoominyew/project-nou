@@ -5,10 +5,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 import { invoke } from "@tauri-apps/api/core";
 import MorningDeck from "./MorningDeck";
-import { parseDailyPage, type Block } from "./notion";
-import { SLIDES } from "./registry";
-import { todaysDeck, type Call } from "./source";
-import { loadSlides } from "./types";
+import { parseDailyPage, type Block } from "@nou/deck/notion";
+import { SLIDES } from "@nou/deck/registry";
+import { todaysDeck, type Call } from "@nou/deck/source";
+import { loadSlides } from "@nou/deck/types";
 
 type R = [string, { bold?: boolean; italic?: boolean; color?: string; href?: string }?];
 const rich = (list: (string | R)[]) => list.map(item => {

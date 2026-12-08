@@ -6,15 +6,15 @@ import { readFileSync } from "node:fs";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 import { invoke } from "@tauri-apps/api/core";
-import { appLink, askText, MAX_LINK, webLink } from "./ask";
-import DeckPlayer from "./DeckPlayer";
-import { Illustration } from "./diagrams";
+import { appLink, askText, MAX_LINK, webLink } from "@nou/deck/ask";
+import DeckPlayer from "@nou/deck/DeckPlayer";
+import { Illustration } from "@nou/deck/diagrams";
 import MorningDeck, { desktopActions } from "./MorningDeck";
-import { SLIDES } from "./registry";
-import { sampleDay } from "./sample";
-import { pickJapanese } from "./slides/japanese";
-import { DECK_THEMES, themeFor } from "./themes";
-import { loadSlides, type DeckDay, type SlideModule } from "./types";
+import { SLIDES } from "@nou/deck/registry";
+import { sampleDay } from "@nou/deck/sample";
+import { pickJapanese } from "@nou/deck/slides/japanese";
+import { DECK_THEMES, themeFor } from "@nou/deck/themes";
+import { loadSlides, type DeckDay, type SlideModule } from "@nou/deck/types";
 
 const day = sampleDay("2026-01-05"); // a Monday
 
@@ -188,7 +188,7 @@ describe("look", () => {
   });
   it("stops for reduced motion and uses no gradients, shadows, emoji or remote files", () => {
     // @ts-ignore process is available in the test runner
-    const css = readFileSync(process.cwd() + "/src/deck/deck.css", "utf8") as string;
+    const css = readFileSync(process.cwd() + "/../../packages/deck/deck.css", "utf8") as string;
     expect(css).toContain("@media (prefers-reduced-motion:reduce){.dk-frame *{animation:none!important");
     expect(css.replace("No gradients or drop shadows.", "")).not.toMatch(/gradient|drop-shadow|box-shadow:(?!none)|url\(|https?:/);
     expect(JSON.stringify(sampleDay("2026-01-05"))).not.toMatch(/\p{Extended_Pictographic}/u);

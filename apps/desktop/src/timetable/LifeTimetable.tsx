@@ -6,6 +6,7 @@ import BlockEditor, { type EditorState } from "./BlockEditor";
 import { now } from "./clock";
 import Distribution from "./Distribution";
 import NowPanel, { kickerOf } from "./NowPanel";
+import PhoneExport from "./PhoneExport";
 import { colours } from "./palette";
 import { dayBlocks, fmtDuration, hm, names, otherVariant, SLOT_MINUTES, SLOTS_PER_DAY, SLOTS_PER_HOUR, weekdayOf, type Activity, type Block, type Variant } from "./schedule";
 import { addActivity, resetVariant, restoreCells, saveRange, setSwap, useTick, useTimetable, type Cell, deleteActivity } from "./useTimetable";
@@ -222,6 +223,7 @@ export default function LifeTimetable({ disabled = false }: { disabled?: boolean
       <div className="tt-wrap">
         <button type="button" className="tt-btn primary big" onClick={jump}>Jump to now</button>
         <button type="button" className="tt-btn big" aria-expanded={showActs} onClick={() => setShowActs(v => !v)}>Activities</button>
+        <PhoneExport />
       </div>
     </header>
     <span className="tt-status" role="status">{status.state === "saving" ? "Saving…" : status.state === "error" ? "Not saved: " + status.message : ""}</span>

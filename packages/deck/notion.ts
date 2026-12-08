@@ -1,6 +1,6 @@
 // Turns a daily page's Notion blocks into slide data. Section names come from the Daily page's registry. Nothing is made up:
 // a line that cannot be read is left out, and a heading nobody knows is reported. The journal is never read.
-import registry from "../daily/section-registry.json";
+import registry from "../../apps/desktop/src/daily/section-registry.json";
 import { MAX_TEACHINGS } from "./slides/teaching";
 import { themeFor } from "./themes";
 import type { DeckDay } from "./types";

@@ -324,6 +324,19 @@ pub fn delete_activity(c: &mut Connection, id: &str, reassign_to: Option<&str>) 
     crate::habits::sync_checkins(c)
 }
 
+/// The timetable as a file the phone app can import: both weeks, the activities and the swap setting. Nothing else from the database.
+pub fn export_text(c: &Connection) -> Result<String, String> {
+    let t = get(c)?;
+    serde_json::to_string(&serde_json::json!({ "app": "project-nou-timetable", "version": 1, "swap_ab": t.swap_ab, "activities": t.activities, "slots": t.slots })).map_err(|x| x.to_string())
+}
+#[tauri::command]
+pub fn timetable_export(db: State<'_, Db>, path: String) -> Result<(), String> {
+    let path = std::path::PathBuf::from(path);
+    if !path.extension().is_some_and(|x| x.eq_ignore_ascii_case("json")) { return Err("The file name must end in .json".into()); }
+    let c = db.0.lock().map_err(|_| "Database lock poisoned")?;
+    std::fs::write(path, export_text(&c)?).map_err(|_| "Could not save the file".to_string())
+}
+
 #[tauri::command]
 pub fn timetable_get(db: State<'_, Db>) -> Result<Timetable, String> { let c = db.0.lock().map_err(|_| "Database lock poisoned")?; get(&c) }
 #[tauri::command]
@@ -358,6 +371,16 @@ pub fn timetable_delete_activity(db: State<'_, Db>, id: String, reassign_to: Opt
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_phone_file_holds_both_weeks_and_only_the_timetable() {
+        let file: serde_json::Value = serde_json::from_str(&export_text(&fresh()).unwrap()).unwrap();
+        assert_eq!(file["app"], "project-nou-timetable");
+        let mut keys: Vec<&str> = file.as_object().unwrap().keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        assert_eq!(keys, ["activities", "app", "slots", "swap_ab", "version"]);
+        for variant in ["A", "B"] { assert!(file["slots"].as_array().unwrap().iter().any(|s| s["variant"] == variant)); }
+    }
 
     fn fresh() -> Connection {
         let c = Connection::open_in_memory().unwrap();

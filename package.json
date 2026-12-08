@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.0.4",
   "workspaces": [
-    "apps/desktop"
+    "apps/desktop",
+    "apps/android",
+    "packages/deck"
   ],
   "scripts": {
     "dev": "npm run dev -w @nou/desktop",
