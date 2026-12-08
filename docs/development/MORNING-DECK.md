@@ -20,7 +20,7 @@ In the profile folder: `morning-deck-notion.key` (the token, protected by Window
 Each time the deck opens it asks for the page dated today (Europe/London), API version 2026-03-11. If Notion cannot be reached, the saved deck opens with a notice saying when it is from. If there is no page, it says so.
 
 ## Android (the `nou_android` app)
-The deck is a screen inside the native NOU app (repository `nou_android`), not an app of its own. The app opens on **Today** with the timetable countdown; **Morning Deck** is beside **Focus** and on **Home**. It opens full screen.
+The deck is a screen inside the native NOU app (repository `nou_android`), not an app of its own. The app opens on **Today** with the timetable countdown; **Morning Deck** has its own button in the bottom bar and opens full screen.
 
 The page is built here, from the same code as the desktop, into the app's files. With the two repositories side by side (JDK 21 and the Android SDK):
 
