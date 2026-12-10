@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { Icon } from "./Icons";
 import { applySettingsSnapshot, saveSettingsSnapshot } from "./syncSettings";
 
 export type AutoStatus = { enabled: boolean; morning: string; evening: string; state: "off" | "idle" | "update" | "conflict"; newer_at: number | null; last: { at: number; ok: boolean; text: string } | null; settings_pending: boolean; warning?: string | null };
@@ -70,5 +71,35 @@ export function AutoSyncNotice({ canUpdate, onOpenSync, reload = () => window.lo
     {status.state === "update"
       ? <button disabled={busy || !canUpdate} onClick={() => { setBusy(true); setError(""); void invoke("autosync_apply").then(reload).catch(e => { setError(message(e)); setBusy(false); }); }}>{busy ? "Updating…" : "Update now"}</button>
       : <button onClick={onOpenSync}>Choose which to keep</button>}
+  </div>;
+}
+
+/** One-tap Sync in the top bar. It does what automatic sync would do, now: take the other device's newer copy if nothing changed
+ * here, otherwise send this device's notes if they changed. If both changed, or sync is not set up, it opens Backup & sync. Nothing is merged. */
+export function SyncButton({ canUpdate, onOpenSync, reload = () => window.location.reload() }: { canUpdate: boolean; onOpenSync: () => void; reload?: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  async function sync() {
+    setBusy(true); setNote("");
+    try {
+      const s = await read();
+      if (!s || s.state === "off") { onOpenSync(); return; }
+      if (s.state === "conflict") { setNote("Both devices changed"); onOpenSync(); return; }
+      if (s.state === "update") {
+        if (!canUpdate) { setNote("Save or finish your edit first"); return; }
+        await invoke("autosync_apply");
+        reload();
+        return;
+      }
+      await saveSettingsSnapshot().catch(() => 0);
+      const sent = await invoke<string>("autosync_send");
+      if (sent === "conflict") { setNote("Both devices changed"); onOpenSync(); }
+      else setNote(sent === "sent" ? "Sent" : "Up to date");
+    } catch (e) { setNote(message(e)); } finally { setBusy(false); }
+  }
+  useEffect(() => { if (!note) return; const t = window.setTimeout(() => setNote(""), 6000); return () => window.clearTimeout(t); }, [note]);
+  return <div className="sync-now">
+    <button className="sync-button" aria-label="Sync" title="Sync with your other device" disabled={busy} onClick={() => void sync()}><Icon name="sync" size={15} /><span>{busy ? "Syncing…" : "Sync"}</span></button>
+    {note && <span className="sync-note" role="status">{note}</span>}
   </div>;
 }

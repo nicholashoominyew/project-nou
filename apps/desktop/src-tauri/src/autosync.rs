@@ -327,6 +327,21 @@ pub async fn autosync_apply(app: AppHandle) -> Result<(), String> {
         result
     }).await.map_err(|e| e.to_string())?
 }
+/// The top bar's Sync button, when there is nothing to take from the other device: send this device's notes now if they changed.
+/// Returns "sent", "nothing", "conflict" (the other device's copy is waiting, so nothing was sent) or "off".
+#[tauri::command]
+pub async fn autosync_send(app: AppHandle) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let data = folder(&app)?;
+        let db = app.state::<Db>();
+        db.writable()?;
+        let c = db.0.lock().map_err(|_| "Database lock poisoned")?;
+        let now = recovery::now();
+        let result = send(&c, &data, now);
+        record(&data, &result, now);
+        Ok(match result? { Outcome::Sent(_) => "sent", Outcome::Conflict => "conflict", Outcome::Off => "off", Outcome::Nothing | Outcome::Applied(_) => "nothing" }.to_string())
+    }).await.map_err(|e| e.to_string())?
+}
 #[tauri::command]
 pub fn autosync_settings_applied(app: AppHandle) -> Result<(), String> {
     let data = folder(&app)?;
